@@ -27,7 +27,7 @@ import {
   type StickerSettings
 } from '../../core/sticker'
 import { backgroundFormat, type Background } from '../../core/render/labelPdf'
-import { shrunkToFitText } from './copy'
+import { fileName, shrunkToFitText } from './copy'
 import { HEIC_FILE, storedExt } from '../../shared/images'
 import { stickerWorkers } from './stickerPool'
 
@@ -595,7 +595,7 @@ export const useStore = create<StoreState>((set, get) => {
         const { project, images } = unzipProject(bytes)
         get().loadProject(project, images, path)
       } catch (e) {
-        set({ notice: `Could not open ${path.split('/').pop()}: ${errorText(e)}` })
+        set({ notice: `Could not open ${fileName(path)}: ${errorText(e)}` })
       }
     },
 
@@ -616,7 +616,7 @@ export const useStore = create<StoreState>((set, get) => {
             .openRecent(path)
             .then((bytes) => get().openBytes(bytes, path))
             .catch((e: unknown) =>
-              set({ notice: `Could not open ${path.split('/').pop()}: ${errorText(e)}` })
+              set({ notice: `Could not open ${fileName(path)}: ${errorText(e)}` })
             )
       )
     },

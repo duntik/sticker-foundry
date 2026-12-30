@@ -3,6 +3,14 @@ import type { BuiltSticker, StickerWarning } from '../../core/sticker'
 import { LOW_RES_DPI } from '../../core/sticker'
 import { mmToIn } from '../../core/units'
 
+export const IS_WINDOWS = navigator.userAgent.includes('Windows')
+
+/** The Undo shortcut as this computer's keyboards show it. */
+export const UNDO_KEYS = IS_WINDOWS ? 'Ctrl+Z' : '⌘Z'
+
+/** The file name at the end of a macOS or Windows path. */
+export const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path
+
 export const WARNING_TEXT: Record<StickerWarning, (s: BuiltSticker) => string> = {
   'low-res': (s) => `${Math.round(s.sourceDpi)} dpi, may print soft (under ${LOW_RES_DPI})`,
   'no-background-found': () => 'No background found; cut is a rectangle',

@@ -5,7 +5,7 @@ Sticker Foundry is an Electron app: React and zustand in the renderer, Node in t
 ```
 src/
   core/       pure TypeScript: images, geometry, layout, project format, printer bytes
-  main/       Electron main process: CUPS, job sending, files, HEIC, web images
+  main/       Electron main process: CUPS and Windows printing, job sending, files, HEIC, web images
   preload/    exposes window.icolor to the renderer
   renderer/   React UI, zustand store, sticker worker pool
   shared/     types and IPC channel names used on both sides
@@ -74,12 +74,14 @@ It runs in the sticker worker (`split` request), which also encodes the crops as
 
 The byte format, page limits and calibration model are in [PROTOCOL.md](PROTOCOL.md).
 
+`main/printing.ts` picks the print system, and both sides export the same four functions: `cups.ts` (macOS) and `winspool.ts` (Windows). Windows has no `lp`, so `winspool.ts` talks to one Windows PowerShell process that is started on first use and kept (`winHelper.ts`). Its script (`winHelperScript.ts`) calls the spooler, GDI and Windows' own PDF renderer and HEIC decoder, so there is nothing native to compile. Requests run one at a time, as base64 JSON lines over stdin and stdout.
+
 ## Running without a printer
 
-No queue, or CUPS unreachable, is a normal state. The print bar says so, and building, laying out and saving all keep working. The e2e suite covers this by launching the app with `CUPS_SERVER` pointed at a missing socket. `e2e/helpers.ts` `launch(env)` accepts extra environment variables for cases like this.
+No queue, or CUPS unreachable, is a normal state. The print bar says so, and building, laying out and saving all keep working. The e2e suite covers this by launching the app with `CUPS_SERVER` pointed at a missing socket (on Windows, `ICOLOR_QUEUE` naming a queue that doesn't exist). `e2e/helpers.ts` `launch(env)` accepts extra environment variables for cases like this.
 
 ## Tests
 
-- `test/`: Vitest unit tests, mostly against `core/`. Hardware calls go through an injectable `Runner`, so CUPS is faked.
+- `test/`: Vitest unit tests, mostly against `core/`. Hardware calls go through an injectable `Runner`, so CUPS is faked. On Windows, `test/main/winHelper.test.ts` also runs the real helper against the spooler, writing to files.
 - `e2e/`: Playwright drives the built app (`out/main/index.js`) with a fresh user-data folder per test. It runs serially.
 - `test/samples/`: AI-generated sticker mockups and a rotated HEIC, used to test cleanup on realistic input.

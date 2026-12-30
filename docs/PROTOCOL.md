@@ -6,7 +6,7 @@ All of it is implemented in `src/core/printer/` and `src/main/cups.ts`. When thi
 
 ## Transport
 
-Everything goes through the macOS print system (CUPS). Nothing talks to USB directly.
+Everything goes through the computer's print system: CUPS on a Mac, the spooler on [Windows](#windows). Nothing talks to USB directly. On a Mac:
 
 - **Finding the printer:** `/usr/bin/lpstat -v` lists queues and their device URIs. Queues whose URI matches `usb://UniNet/iColor250` or `usb://Primera/LX610` are the printer. `lpstat -p` says whether each one is enabled.
 - **Print:** a PDF submitted through the queue's installed driver (below).
@@ -14,6 +14,14 @@ Everything goes through the macOS print system (CUPS). Nothing talks to USB dire
 - A print-and-cut label is two jobs on the same queue: the print, then the cut. Both describe the same page size, and the printer lines them up by top-of-form sensing.
 
 Use absolute paths (`/usr/bin/lp`, `/usr/bin/lpstat`). A shell alias or PATH entry can shadow `lp`, and an Electron app's PATH is minimal anyway.
+
+### Windows
+
+Not yet confirmed on a printer. The bytes of the cut job are the same; only the way there differs (`src/main/winspool.ts`, `winHelper.ts`, `winHelperScript.ts`).
+
+- **Finding the printer:** a queue counts when its USB device name (`HKLM\SYSTEM\CurrentControlSet\Enum\USBPRINT`), driver or queue name contains `iColor 250` or `LX610`.
+- **Print:** the label PDF is drawn at 600 dpi and printed through the driver with a custom paper size: 107.9 mm wide (4.25 in, rounded down to the 0.1 mm Windows works in) and the label's length. If the driver comes back with a page more than 0.3 mm off, nothing is printed.
+- **Cut:** a spooler job with data type `RAW`, or `XPS_PASS` for a version 4 driver, which would otherwise convert the bytes.
 
 ## Page geometry
 
@@ -83,7 +91,7 @@ physical_y = offsetY + scaleY × cmd_y − (scaleY − 1) × (L − anchorY)
 
 ## Print job (current path)
 
-For now, Sticker Foundry renders each label to a PDF, 306 pt wide and the label's length, and prints it through the vendor's installed CUPS driver:
+On a Mac, Sticker Foundry for now renders each label to a PDF, 306 pt wide and the label's length, and prints it through the vendor's installed CUPS driver:
 
 ```
 lp -d <queue> -t <title>

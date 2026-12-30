@@ -1,6 +1,6 @@
 # Building and packaging
 
-Sticker Foundry is packaged with electron-builder (`electron-builder.yml`). The output is an arm64 (Apple silicon) dmg.
+Sticker Foundry is packaged with electron-builder (`electron-builder.yml`). The output is an arm64 (Apple silicon) dmg, or an x64 installer for Windows.
 
 ## From source
 
@@ -56,6 +56,14 @@ Notarization uploads to Apple and usually takes 2–10 minutes. To verify the re
 spctl -a -vv "dist/mac-arm64/Sticker Foundry.app"      # expect: accepted, source=Notarized Developer ID
 xcrun stapler validate "dist/mac-arm64/Sticker Foundry.app"
 ```
+
+## Windows installer
+
+```sh
+npm run dist:win      # on Windows → dist/Sticker-Foundry-<version>-x64-setup.exe
+```
+
+The installer isn't code signed, so SmartScreen warns on first launch: **More info → Run anyway**. Windows builds don't check for updates.
 
 ## Releasing (with in-app updates)
 

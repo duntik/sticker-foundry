@@ -18,8 +18,8 @@ export interface UpdaterHooks {
 /**
  * Updates from GitHub releases (electron-updater reads latest-mac.yml there). An update downloads
  * in the background and is installed when the user chooses Restart, or when they next quit. The
- * app never restarts by itself: the printer may be mid-job. Only packaged builds update; the
- * new build must be signed with the same Developer ID.
+ * app never restarts by itself: the printer may be mid-job. Only packaged Mac builds update (there
+ * is no Windows release feed yet); the new build must be signed with the same Developer ID.
  */
 export class Updater {
   private readonly updater = electronUpdater.autoUpdater
@@ -68,10 +68,10 @@ export class Updater {
 
   /**
    * Checks now, every 4 hours, and on waking from sleep or unlocking when the last check is an
-   * hour old or more. Does nothing outside a packaged build.
+   * hour old or more. Does nothing outside a packaged Mac build.
    */
   start(): void {
-    if (!app.isPackaged) return
+    if (!app.isPackaged || process.platform === 'win32') return
     this.check()
     setInterval(() => this.check(), CHECK_EVERY_MS)
     const onWake = (): void => {

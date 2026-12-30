@@ -1,4 +1,5 @@
 import mark from '../../../../build/icon-src/icon.svg'
+import { fileName } from '../copy'
 import { useStore } from '../store'
 
 /** The app mark, the open project, and the Free / Sheet switch. New, Open and Save are in the File menu. */
@@ -11,7 +12,7 @@ export function ProjectBar(): React.JSX.Element {
         <div className="brand-text">
           <p className="brand-name">Sticker Foundry</p>
           <p className="project-name" title={path ?? undefined}>
-            {path ? path.split('/').pop() : 'Untitled project'}
+            {path ? fileName(path) : 'Untitled project'}
           </p>
         </div>
       </div>

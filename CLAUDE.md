@@ -27,9 +27,10 @@ npm run e2e              # build, then Playwright against out/main/index.js (ser
 npx playwright test -g "no printer"           # one e2e test (needs a current `npm run build`)
 npm run dist:adhoc       # ad-hoc signed arm64 dmg (installs via Privacy & Security → Open Anyway)
 npm run dist             # Developer ID signed + notarized dmg
+npm run dist:win         # Windows x64 installer (run on Windows)
 ```
 
-Hardware CLIs (`src/cli/`, run with tsx). They only write job files unless given `--send` (`src/cli/sendGate.ts`): `npm run icolor-cut -- --rect x,y,w,h`, `npm run send-sample`, `npm run icolor-regtest -- --length-in 2`.
+Hardware CLIs (`src/cli/`, run with tsx). They only write job files unless given `--send` (`src/cli/sendGate.ts`): `npm run icolor-cut -- --rect x,y,w,h`, `npm run send-sample`, `npm run icolor-regtest -- --length-in 2`. `npm run icolor-queues` lists the Windows queues and never sends.
 
 Prettier: no semicolons, single quotes, width 100, no trailing commas.
 
@@ -39,7 +40,8 @@ Prettier: no semicolons, single quotes, width 100, no trailing commas.
 - A new IPC call touches four places: `src/shared/api.ts` (`IcolorApi`, `IPC`), `src/preload/index.ts`, `src/main/ipc.ts` and the handler.
 - Project schema changes go through `migrate()` in `src/core/project/schema.ts`.
 - "Unsaved" is the reference comparison `project !== savedProject`; snapshots are immutable.
-- Running with no printer is a supported state. The e2e suite covers it with `launch({ CUPS_SERVER: '/nonexistent/cups.sock' })`.
+- Running with no printer is a supported state. The e2e suite covers it with `launch({ CUPS_SERVER: '/nonexistent/cups.sock', ICOLOR_QUEUE: 'no such queue' })`.
+- Print through `src/main/printing.ts`, never `cups.ts` or `winspool.ts` directly.
 - Call `/usr/bin/lp` and `/usr/bin/lpstat` by absolute path.
 - `lp` splits `-o` values on spaces, so driver option values must stay on the allow-lists in `src/core/printer/device.ts`.
 

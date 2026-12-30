@@ -1,3 +1,4 @@
+import { fileName } from '../copy'
 import { useStore } from '../store'
 import { Modal } from './Modal'
 
@@ -7,7 +8,7 @@ export function UnsavedChanges(): React.JSX.Element | null {
   const path = useStore((s) => s.path)
   const resolve = useStore((s) => s.resolveDiscard)
   if (!pending) return null
-  const name = path ? `“${path.split('/').pop()}”` : 'this project'
+  const name = path ? `“${fileName(path)}”` : 'this project'
   return (
     <Modal titleId="unsaved-title" onClose={() => void resolve('cancel')}>
       <h2 id="unsaved-title">Save changes to {name}?</h2>

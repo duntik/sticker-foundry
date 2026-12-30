@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { QueueInfo } from '../../../shared/api'
 import type { Project } from '../../../core/project/schema'
 import { backgroundOf, currentMaterial, useStore } from '../store'
-import { ipcErrorText } from '../copy'
+import { IS_WINDOWS, ipcErrorText } from '../copy'
 import { usePieces } from '../pieces'
 import { Select } from './fields'
 import { Icon } from './Icon'
@@ -115,7 +115,7 @@ export function PrintBar(): React.JSX.Element {
     ? null
     : status.state === 'unknown'
       ? 'Printer status unavailable'
-      : `Printer ${status.state === 'disabled' ? 'paused (resume it in System Settings → Printers)' : status.state}${status.message ? `: ${status.message}` : ''}`
+      : `Printer ${status.state === 'disabled' ? `paused (resume it in ${IS_WINDOWS ? 'Settings → Bluetooth & devices → Printers & scanners' : 'System Settings → Printers'})` : status.state}${status.message ? `: ${status.message}` : ''}`
 
   return (
     <footer className="print-bar" ref={dock}>
@@ -155,7 +155,7 @@ export function PrintBar(): React.JSX.Element {
             ) : (
               <span className="status">
                 {queues
-                  ? 'No iColor 250 on this Mac. You can still make and save stickers.'
+                  ? `No iColor 250${IS_WINDOWS ? ' or LX610 on this PC' : ' on this Mac'}. You can still make and save stickers.`
                   : 'Looking for the printer…'}
               </span>
             )}
@@ -179,7 +179,7 @@ export function PrintBar(): React.JSX.Element {
         {result && <span className={result.ok ? 'status ok' : 'status error'}>{result.text}</span>}
         {!result && blocked && queue && <span className="status">{blocked}</span>}
         {!result && !blocked && printerText && (
-          <span className={status?.state === 'disabled' ? 'status error' : 'status'}>
+          <span className={/disabled|error/.test(status?.state ?? '') ? 'status error' : 'status'}>
             {printerText}
           </span>
         )}

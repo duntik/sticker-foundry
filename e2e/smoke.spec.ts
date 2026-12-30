@@ -191,7 +191,11 @@ test('quitting with unsaved changes asks first, and Don’t save quits', async (
   await app.evaluate(({ app: electronApp }) => electronApp.quit())
   const dialog = page.getByRole('dialog', { name: /Save changes/ })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: 'Don’t save' }).click()
+  // the app can be gone before the click reports back; `exited` is the check
+  await dialog
+    .getByRole('button', { name: 'Don’t save' })
+    .click()
+    .catch(() => {})
   await exited
 })
 
@@ -323,7 +327,11 @@ test('an image dragged from a browser is downloaded and becomes a sticker', asyn
 
 test('with no printer set up, stickers can still be made and saved', async () => {
   // Pointing CUPS at a socket that isn't there: lpstat fails, as on a Mac with no iColor queue.
-  const { app, page } = await launch({ CUPS_SERVER: '/nonexistent/cups.sock' })
+  // On Windows, a queue name that doesn't exist does the same.
+  const { app, page } = await launch({
+    CUPS_SERVER: '/nonexistent/cups.sock',
+    ICOLOR_QUEUE: 'no such queue'
+  })
   const file = join(mkdtempSync(join(tmpdir(), 'icstudio-')), 'no-printer.icstudio')
   await app.evaluate(({ dialog }, path) => {
     dialog.showSaveDialog = (async () => ({
@@ -332,7 +340,7 @@ test('with no printer set up, stickers can still be made and saved', async () =>
     })) as typeof dialog.showSaveDialog
   }, file)
   await expect(
-    page.getByText('No iColor 250 on this Mac. You can still make and save stickers.')
+    page.getByText(/No iColor 250 .*You can still make and save stickers\./)
   ).toBeVisible()
   await dropDisc(page)
   await expect(page.getByText(/Labels: 1,/)).toBeVisible({ timeout: 20_000 })

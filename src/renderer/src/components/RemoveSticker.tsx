@@ -1,3 +1,4 @@
+import { UNDO_KEYS } from '../copy'
 import { useStore } from '../store'
 import { Modal } from './Modal'
 
@@ -28,8 +29,8 @@ export function RemoveSticker(): React.JSX.Element | null {
       <h2 id="remove-title">Remove “{sticker.name}”?</h2>
       <p>
         {copies
-          ? `All ${sticker.qty} copies come off the layout. You can undo this with ⌘Z.`
-          : 'You can undo this with ⌘Z.'}
+          ? `All ${sticker.qty} copies come off the layout. You can undo this with ${UNDO_KEYS}.`
+          : `You can undo this with ${UNDO_KEYS}.`}
       </p>
       <div className="modal-actions">
         {copies && (

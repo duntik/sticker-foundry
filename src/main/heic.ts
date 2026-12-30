@@ -5,13 +5,15 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { HEIC_FILE } from '../shared/images'
 import type { DroppedFile } from '../shared/api'
+import { callHelper } from './winHelper'
 
 const run = promisify(execFile)
 const SIPS = '/usr/bin/sips'
 const SRGB = '/System/Library/ColorSync/Profiles/sRGB Profile.icc'
 
 /**
- * HEIC → PNG with macOS's own decoder. Goes through BMP because sips only applies the photo's
+ * HEIC → PNG with the system's own decoder. On Windows that needs the HEIF and HEVC extensions
+ * from the Microsoft Store. On macOS it goes through BMP because sips only applies the photo's
  * rotation when the target format has no orientation tag; straight to PNG it copies the tag
  * and leaves the pixels sideways. The sRGB match keeps iPhone (Display P3) colors right.
  */
@@ -22,8 +24,11 @@ async function heicToPng(bytes: Uint8Array): Promise<Uint8Array> {
       bmp = join(dir, 'upright.bmp'),
       png = join(dir, 'out.png')
     await writeFile(src, bytes)
-    await run(SIPS, ['-s', 'format', 'bmp', '-m', SRGB, src, '--out', bmp])
-    await run(SIPS, ['-s', 'format', 'png', bmp, '--out', png])
+    if (process.platform === 'win32') await callHelper({ op: 'heic', path: src, output: png })
+    else {
+      await run(SIPS, ['-s', 'format', 'bmp', '-m', SRGB, src, '--out', bmp])
+      await run(SIPS, ['-s', 'format', 'png', bmp, '--out', png])
+    }
     return new Uint8Array(await readFile(png))
   } finally {
     await rm(dir, { recursive: true, force: true })

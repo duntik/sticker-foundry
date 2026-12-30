@@ -16,7 +16,7 @@ import { buildCutJob, DEFAULT_CUT } from '../core/printer/cutjob'
 import { MIN_LENGTH_MM, PRINTABLE_WIDTH_MM as PAGE_WIDTH_MM } from '../core/printer/device'
 import type { Path } from '../core/types'
 import { mmToCut } from '../core/units'
-import { findQueues, submitRaw } from '../main/cups'
+import { findQueues, submitRaw } from '../main/printing'
 import { log } from './log'
 
 const rectPathMm = (x: number, y: number, w: number, h: number): Path => [

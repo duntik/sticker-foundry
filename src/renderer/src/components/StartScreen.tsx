@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fileName } from '../copy'
 import { useStore } from '../store'
 import { Icon } from './Icon'
 
@@ -43,8 +44,8 @@ export function StartScreen(): React.JSX.Element {
                   onClick={() => openRecent(p)}
                 >
                   <Icon name="file" />
-                  <span className="recent-name">{p.split('/').pop()}</span>
-                  <span className="recent-path">{p.split('/').slice(-3, -1).join('/')}</span>
+                  <span className="recent-name">{fileName(p)}</span>
+                  <span className="recent-path">{p.split(/[\\/]/).slice(-3, -1).join('/')}</span>
                 </button>
               </li>
             ))}

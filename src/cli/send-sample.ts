@@ -14,7 +14,7 @@ import { PRINTABLE_WIDTH_MM } from '../core/printer/device'
 import { buildLabelPdf, labelCutPaths } from '../core/render/labelPdf'
 import { buildStickers, DEFAULT_SETTINGS, type BuiltSticker } from '../core/sticker'
 import type { Rgba } from '../core/types'
-import { findQueues, submitPdf, submitRaw } from '../main/cups'
+import { findQueues, submitPdf, submitRaw } from '../main/printing'
 import { sendLabels } from '../main/jobs'
 import { log } from './log'
 

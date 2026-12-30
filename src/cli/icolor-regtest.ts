@@ -15,7 +15,7 @@ import { buildCutJob } from '../core/printer/cutjob'
 import { MAX_LENGTH_MM, PRINTABLE_WIDTH_MM } from '../core/printer/device'
 import { buildLabelPdf, labelCutPaths } from '../core/render/labelPdf'
 import { inToMm } from '../core/units'
-import { findQueues, submitPdf, submitRaw } from '../main/cups'
+import { findQueues, submitPdf, submitRaw } from '../main/printing'
 import { sendLabels } from '../main/jobs'
 import { log } from './log'
 

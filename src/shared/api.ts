@@ -11,7 +11,10 @@ export interface QueueInfo {
   enabled: boolean
 }
 
-export type QueueStatus = { state: 'idle' | 'printing' | 'disabled' | 'unknown'; message: string }
+export type QueueStatus = {
+  state: 'idle' | 'printing' | 'disabled' | 'error' | 'unknown'
+  message: string
+}
 
 export interface SendRequest {
   queue: string
@@ -67,9 +70,9 @@ export interface IcolorApi {
   /** Downloads an image dragged or pasted in from a browser (http/https/data:image URL). */
   fetchImage(url: string): Promise<DroppedFile>
   // The on* subscriptions return a function that stops listening (effects unsubscribe on cleanup).
-  /** Images opened from Finder (dropped on the app icon, or "Open With"). */
+  /** Images opened from Finder or Explorer (dropped on the app icon, or "Open With"). */
   onOpenFiles(cb: (files: DroppedFile[]) => void): () => void
-  /** A project opened from Finder. */
+  /** A project opened from Finder or Explorer. */
   onOpenProject(cb: (project: { bytes: Uint8Array; path: string }) => void): () => void
   /** Whether the project has unsaved changes; closing the window asks first while it does. */
   setEdited(edited: boolean): void

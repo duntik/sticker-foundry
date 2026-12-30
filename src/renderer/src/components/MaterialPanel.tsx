@@ -3,6 +3,7 @@ import { copyMaterial, isUncalibrated, type Material } from '../../../core/mater
 import type { Project } from '../../../core/project/schema'
 import { allMaterials, currentMaterial, useStore } from '../store'
 import { untestedKnife } from '../../../core/printer/cutjob'
+import { IS_WINDOWS } from '../copy'
 import { AlignmentTool } from './AlignmentTool'
 import { Icon } from './Icon'
 import { Row, Section, Select, Slider } from './fields'
@@ -40,36 +41,45 @@ export function MaterialPanel(): React.JSX.Element {
           <input type="text" value={m.name} onChange={(e) => edit({ name: e.target.value })} />
         </Row>
       )}
-      <Row label="Color">
-        <Select
-          value={project.colorMode}
-          options={COLOR_MODES}
-          onChange={(v) => update({ colorMode: v })}
-        />
-      </Row>
-      <Row label="Quality">
-        <Select
-          value={String(m.quality)}
-          options={[
-            ['1', 'Draft'],
-            ['2', 'Normal'],
-            ['3', 'High'],
-            ['4', 'Best']
-          ]}
-          onChange={(v) => edit({ quality: Number(v) as Material['quality'] })}
-        />
-      </Row>
-      <Row label="Saturation">
-        <Slider
-          name="saturation"
-          value={m.saturation}
-          min={60}
-          max={100}
-          step={1}
-          onChange={(v) => edit({ saturation: v })}
-          format={(v) => String(v)}
-        />
-      </Row>
+      {IS_WINDOWS ? (
+        <p className="note">
+          Color, quality and saturation come from the printer driver. Set them in Windows, under the
+          printer’s Printing preferences.
+        </p>
+      ) : (
+        <>
+          <Row label="Color">
+            <Select
+              value={project.colorMode}
+              options={COLOR_MODES}
+              onChange={(v) => update({ colorMode: v })}
+            />
+          </Row>
+          <Row label="Quality">
+            <Select
+              value={String(m.quality)}
+              options={[
+                ['1', 'Draft'],
+                ['2', 'Normal'],
+                ['3', 'High'],
+                ['4', 'Best']
+              ]}
+              onChange={(v) => edit({ quality: Number(v) as Material['quality'] })}
+            />
+          </Row>
+          <Row label="Saturation">
+            <Slider
+              name="saturation"
+              value={m.saturation}
+              min={60}
+              max={100}
+              step={1}
+              onChange={(v) => edit({ saturation: v })}
+              format={(v) => String(v)}
+            />
+          </Row>
+        </>
+      )}
       <Row label="Knife force">
         <input
           type="number"

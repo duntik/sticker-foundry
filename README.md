@@ -5,7 +5,7 @@
 <h1 align="center">Sticker Foundry</h1>
 
 <p align="center">
-  Die-cut sticker printing and cutting for the <b>UniNet iColor 250</b> and <b>Primera LX610</b>, on Apple silicon Macs.
+  Die-cut sticker printing and cutting for the <b>UniNet iColor 250</b> and <b>Primera LX610</b>, on Apple silicon Macs and Windows.
 </p>
 
 ---
@@ -42,7 +42,7 @@ Sticker Foundry generates its own cut jobs and sends them through the Mac's prin
 - Materials for each of the driver's 11 stock profiles (dye and pigment), with knife settings and cut calibration per material.
 - A **Cut alignment** tool: print three test labels, read the mm scales after peeling, and it fits the correction for you.
 - Projects save as `.icstudio` files with the original images inside, plus undo/redo and recent projects.
-- **Works without a printer:** make and save stickers on any Mac, and print from the one the printer is connected to.
+- **Works without a printer:** make and save stickers on any computer, and print from the one the printer is connected to.
 
 **Menus and shortcuts**
 - A full Mac menu bar. File has New ⌘N, Open… ⌘O, Open Recent, Add Images… ⌘I, Save ⌘S, Save As… ⇧⌘S and Print… ⌘P. ⌘F pops the File menu up over the window.
@@ -52,7 +52,7 @@ Sticker Foundry generates its own cut jobs and sends them through the Mac's prin
 
 ## Requirements
 
-- An **Apple silicon Mac** (M1 or newer) running macOS 13 or later.
+- An **Apple silicon Mac** (M1 or newer) running macOS 13 or later, or a **Windows 10 or 11** PC (see [Windows](#windows)).
 - For printing and cutting: a **UniNet iColor 250** or **Primera LX610** connected over USB, with its print queue added in System Settings → Printers.
   - **Printing** currently needs the vendor's macOS driver installed.
   - **Cutting** needs only the queue. Its device must show as `usb://UniNet/iColor250` or `usb://Primera/LX610`. Adding the queue without the vendor driver hasn't been tested yet; reports are welcome.
@@ -64,6 +64,21 @@ Download the latest `Sticker-Foundry-…-arm64.dmg` from [Releases](https://gith
 From 1.3.0 on, the app updates itself: when a new version has downloaded, it offers **Restart to update** (it never restarts by itself). Sticker Foundry → **Check for Updates…** checks right away.
 
 Or build it yourself; see [docs/BUILDING.md](docs/BUILDING.md).
+
+## Windows
+
+The Windows version is new and **hasn't been run on a real printer yet**. Build it yourself for now: `npm ci`, then `npm run dev` to run it or `npm run dist:win` for an installer.
+
+1. Install the printer's Windows driver and connect the printer over USB.
+2. In a terminal, run `npm run icolor-queues`. It sends nothing; it shows which queue the app takes for the printer, and whether the driver accepts a 4.25 in wide label.
+3. Load scrap stock and start with **Cut only** and one small sticker.
+
+What's different from the Mac:
+
+- Color matching, quality and saturation come from the driver's own **Printing preferences**, so the Material panel doesn't show them.
+- If the printer isn't recognized, set the `ICOLOR_QUEUE` environment variable to its exact name in Windows.
+- HEIC photos need the HEIF and HEVC extensions from the Microsoft Store, and lose any transparency.
+- There are no in-app updates yet.
 
 ## First print
 
@@ -83,13 +98,13 @@ Only **Gloss paper (dye)** ships with a measured cut calibration. For any other 
 | Multi-pass output cut-off | 🚧 In progress |
 | Native printing (no vendor driver) | 🚧 In progress: the print stream format is being documented |
 | Printer status and ink levels | 🚧 In progress |
-| Windows | Planned |
+| Windows | 🚧 Cutting and printing are in place, not yet tested on a printer |
 
 ## How it works
 
 - **Images:** each image goes through a pipeline in a Web Worker at 600 dpi. It removes the background, builds an alpha mask, traces the cut line, then adds the rim and bleed.
 - **Layout:** labels are packed on an occupancy grid of each sticker's printed shape.
-- **Printing:** each label is rendered as a PDF and printed through the driver. The cut follows as a raw CUPS job: a 16-byte header plus HP-GL, calibrated per material.
+- **Printing:** each label is rendered as a PDF and printed through the driver. The cut follows as a raw job: a 16-byte header plus HP-GL, calibrated per material.
 
 The details are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the printer job format is in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 

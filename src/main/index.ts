@@ -1,19 +1,19 @@
 import { readFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { IPC, type DroppedFile, type MenuCommand } from '../shared/api'
 import { MaterialLibrary } from './materials'
 import { fileMenuItems, menuTemplate, type MenuActions } from './menu'
-import { sortOpenedPaths } from './openFiles'
+import { openedPaths, sortOpenedPaths } from './openFiles'
 import { RecentProjects } from './recent'
 import { Updater } from './updater'
 import { isPrinting, registerIpc } from './ipc'
 
 let mainWindow: BrowserWindow | null = null
 let rendererReady = false
-/** Files opened from Finder before the window could take them. */
+/** Files opened from Finder or Explorer before the window could take them. */
 const pendingFiles: string[] = []
 
 let recent: RecentProjects | null = null
@@ -102,7 +102,7 @@ function createWindow(): void {
     minHeight: 600,
     show: false,
     title: 'Sticker Foundry',
-    autoHideMenuBar: true,
+    autoHideMenuBar: process.platform !== 'win32',
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -135,6 +135,18 @@ app.on('open-file', (event, path) => {
   event.preventDefault()
   void deliverFiles([path])
 })
+
+// Windows: opened files are command-line arguments, to this process or to a second one that hands
+// them over and quits.
+if (process.platform === 'win32') {
+  if (app.requestSingleInstanceLock()) pendingFiles.push(...openedPaths(process.argv.slice(1)))
+  else app.exit()
+  app.on('second-instance', (_e, argv, cwd) => {
+    void deliverFiles(openedPaths(argv.slice(1)).map((p) => resolve(cwd, p)))
+    if (mainWindow?.isMinimized()) mainWindow.restore()
+    mainWindow?.focus()
+  })
+}
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.meezer.stickerfoundry')
