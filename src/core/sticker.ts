@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import {
   clearedPixels,
   peelBorder,
@@ -108,9 +109,7 @@ export interface BuiltSticker {
 export class StickerError extends Error {
   readonly code: 'empty'
   constructor(code: 'empty') {
-    super(
-      'Nothing to cut: the image is empty after cleanup. Try a lower Edge setting or smaller Specks.'
-    )
+    super(t('error.nothingToCut'))
     this.name = 'StickerError'
     this.code = code
   }

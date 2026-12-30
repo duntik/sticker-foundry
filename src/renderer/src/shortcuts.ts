@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
+import { t } from '../../core/i18n'
 import type { MenuCommand } from '../../shared/api'
+import { ipcErrorText } from './copy'
 import { useStore } from './store'
 
 const modalOpen = (): boolean => document.querySelector('.modal-backdrop') !== null
@@ -57,18 +59,12 @@ function runMenuCommand(command: MenuCommand): void {
       return void window.icolor
         .pickImages()
         .then(s.addFiles)
-        .catch((e: unknown) =>
-          s.setNotice(`Could not add those images: ${e instanceof Error ? e.message : String(e)}`)
-        )
+        .catch((e: unknown) => s.setNotice(t('error.addImages', { reason: ipcErrorText(e) })))
     case 'addContactSheet':
       return void window.icolor
         .pickImages()
         .then(s.addContactSheets)
-        .catch((e: unknown) =>
-          s.setNotice(
-            `Could not add that contact sheet: ${e instanceof Error ? e.message : String(e)}`
-          )
-        )
+        .catch((e: unknown) => s.setNotice(t('error.addContactSheet', { reason: ipcErrorText(e) })))
     case 'print':
       // Only moves focus to the send button: sending stays a deliberate press.
       return document.querySelector<HTMLButtonElement>('[data-send]')?.focus()

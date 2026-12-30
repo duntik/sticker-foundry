@@ -15,6 +15,8 @@ import { StickerPanel } from './components/StickerPanel'
 import { Icon } from './components/Icon'
 import { UnsavedChanges } from './components/UnsavedChanges'
 import { UpdateBar } from './components/UpdateBar'
+import { t } from '../../core/i18n'
+import { useLanguage } from './language'
 import { useShortcuts } from './shortcuts'
 import { isUnsaved, useStore } from './store'
 
@@ -40,6 +42,8 @@ function App(): React.JSX.Element {
   // The main process asks first on close only while this is true (and shows it in the close button).
   useEffect(() => window.icolor.setEdited(unsaved), [unsaved])
   useShortcuts()
+  // Texts are read with t() while rendering, so rendering the app again is what switches them.
+  useLanguage()
 
   return (
     <div className="app">
@@ -47,7 +51,7 @@ function App(): React.JSX.Element {
         <ProjectBar />
         <header className="sidebar-head">
           <h1>
-            Stickers
+            {t('stickers.title')}
             {project.stickers.length > 0 && (
               <span className="count">{project.stickers.length}</span>
             )}
@@ -70,7 +74,7 @@ function App(): React.JSX.Element {
             <button
               type="button"
               className="icon-button"
-              aria-label="Dismiss"
+              aria-label={t('common.dismiss')}
               onClick={() => setNotice(null)}
             >
               <Icon name="close" />

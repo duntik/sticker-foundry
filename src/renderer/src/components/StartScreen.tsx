@@ -1,7 +1,9 @@
+import { t } from '../../../core/i18n'
 import { useEffect, useState } from 'react'
 import { fileName } from '../copy'
 import { useStore } from '../store'
 import { Icon } from './Icon'
+import { LanguagePicker } from './LanguagePicker'
 
 /** Shown on the mat while the project is empty: a die-cut drop target, and recent projects. */
 export function StartScreen(): React.JSX.Element {
@@ -26,14 +28,12 @@ export function StartScreen(): React.JSX.Element {
         >
           <rect x="3" y="3" width="394" height="214" rx="34" pathLength="100" />
         </svg>
-        <p className="start-lead">Drop or paste images here to make stickers</p>
-        <p className="start-sub">
-          Transparent PNGs work best. Mockups with a white border and shadow are cleaned up for you.
-        </p>
+        <p className="start-lead">{t('start.lead')}</p>
+        <p className="start-sub">{t('start.sub')}</p>
       </div>
       {recent.length > 0 && (
         <section className="recent-block" aria-labelledby="recent-title">
-          <h2 id="recent-title">Recent projects</h2>
+          <h2 id="recent-title">{t('start.recent')}</h2>
           <ul className="recent">
             {recent.map((p) => (
               <li key={p}>
@@ -52,6 +52,7 @@ export function StartScreen(): React.JSX.Element {
           </ul>
         </section>
       )}
+      <LanguagePicker />
     </div>
   )
 }

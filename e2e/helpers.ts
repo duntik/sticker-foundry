@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { encode } from 'fast-png'
@@ -15,11 +15,16 @@ export function discPng(): Buffer {
   return Buffer.from(encode({ width: n, height: n, data, channels: 4, depth: 8 }))
 }
 
-/** Launches the built app with a fresh, empty user-data folder; `env` is added to this process's environment. */
+/**
+ * Launches the built app with a fresh user-data folder, in English unless told otherwise; `env` is
+ * added to this process's environment.
+ */
 export async function launch(
-  env: Record<string, string> = {}
+  env: Record<string, string> = {},
+  language = 'en'
 ): Promise<{ app: ElectronApplication; page: Page }> {
   const userData = mkdtempSync(join(tmpdir(), 'icolor-userdata-'))
+  writeFileSync(join(userData, 'settings.json'), JSON.stringify({ language }))
   const app = await electron.launch({
     args: ['out/main/index.js', `--user-data-dir=${userData}`],
     env: { ...(process.env as Record<string, string>), ...env }

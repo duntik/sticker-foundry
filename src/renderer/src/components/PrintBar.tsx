@@ -1,5 +1,6 @@
+import { t, type MessageKey } from '../../../core/i18n'
 import { useEffect, useRef, useState } from 'react'
-import type { QueueInfo } from '../../../shared/api'
+import type { QueueInfo, QueueStatus } from '../../../shared/api'
 import type { Project } from '../../../core/project/schema'
 import { backgroundOf, currentMaterial, useStore } from '../store'
 import { IS_WINDOWS, ipcErrorText } from '../copy'
@@ -8,15 +9,21 @@ import { Select } from './fields'
 import { Icon } from './Icon'
 
 /** Each job mode: its name in the Job menu, and the send button's label. */
-const MODES: Record<Project['mode'], { option: string; action: string }> = {
-  'print+cut': { option: 'Print and cut', action: 'Print and cut' },
-  print: { option: 'Print only', action: 'Print' },
-  cut: { option: 'Cut only', action: 'Cut' }
-}
-const MODE_OPTIONS = Object.entries(MODES).map(([k, m]) => [k, m.option]) as [
-  Project['mode'],
-  string
-][]
+const MODES = {
+  'print+cut': { option: 'print.printCut', action: 'print.doPrintCut' },
+  print: { option: 'print.printOnly', action: 'print.doPrint' },
+  cut: { option: 'print.cutOnly', action: 'print.doCut' }
+} as const satisfies Record<Project['mode'], { option: MessageKey; action: MessageKey }>
+const modeOptions = (): [Project['mode'], string][] =>
+  (Object.keys(MODES) as Project['mode'][]).map((k) => [k, t(MODES[k].option)])
+
+const STATE_TEXT = {
+  idle: 'print.stateIdle',
+  printing: 'print.statePrinting',
+  error: 'print.stateError',
+  disabled: IS_WINDOWS ? 'print.statePausedWindows' : 'print.statePausedMac',
+  unknown: 'print.stateUnknown'
+} as const satisfies Record<QueueStatus['state'], MessageKey>
 
 /** Keeps --dock-h on the workspace equal to the dock's height, so the mat can scroll its last label clear of it. */
 function useDockHeight(): React.RefObject<HTMLElement | null> {
@@ -37,7 +44,7 @@ export function PrintBar(): React.JSX.Element {
   const { project, layout, update, built, queue, setQueue, library, images } = useStore()
   const pieces = usePieces()
   const [queues, setQueues] = useState<QueueInfo[] | null>(null)
-  const [status, setStatus] = useState<{ state: string; message: string } | null>(null)
+  const [status, setStatus] = useState<QueueStatus | null>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const dock = useDockHeight()
@@ -72,15 +79,15 @@ export function PrintBar(): React.JSX.Element {
   const building = [...built.values()].some((b) => b.status === 'building')
   const failed = project.stickers.filter((s) => built.get(s.id)?.status === 'error').length
   const blocked = !queue
-    ? 'Choose a printer first.'
+    ? t('print.choosePrinter')
     : building
-      ? 'Stickers are still being prepared.'
+      ? t('print.preparing')
       : layout.labels.length === 0
-        ? 'Add images to print.'
+        ? t('print.noImages')
         : layout.unplaceable.length > 0
-          ? 'Some stickers don’t fit; resize them first.'
+          ? t('print.dontFit')
           : failed > 0
-            ? `${failed} sticker${failed === 1 ? '' : 's'} could not be prepared; remove or fix ${failed === 1 ? 'it' : 'them'} first.`
+            ? t('print.failed', { count: failed })
             : null
   const send = async (): Promise<void> => {
     setBusy(true)
@@ -99,38 +106,37 @@ export function PrintBar(): React.JSX.Element {
       const n = layout.labels.length * project.copies
       setResult({
         ok: true,
-        text: `Sent ${n} label${n === 1 ? '' : 's'} to ${queue} (${r.jobs.length} jobs).`
+        text: t('print.sent', { count: n, queue, jobs: r.jobs.length })
       })
     } catch (e) {
       setResult({
         ok: false,
-        text: `${ipcErrorText(e)}${status?.message ? ` Printer says: ${status.message}` : ''}`
+        text: `${ipcErrorText(e)}${status?.message ? ` ${t('print.printerSays', { message: status.message })}` : ''}`
       })
     } finally {
       setBusy(false)
     }
   }
 
-  const printerText = !status
-    ? null
-    : status.state === 'unknown'
-      ? 'Printer status unavailable'
-      : `Printer ${status.state === 'disabled' ? `paused (resume it in ${IS_WINDOWS ? 'Settings → Bluetooth & devices → Printers & scanners' : 'System Settings → Printers'})` : status.state}${status.message ? `: ${status.message}` : ''}`
+  const printerText =
+    status &&
+    t(STATE_TEXT[status.state]) +
+      (status.state !== 'unknown' && status.message ? `: ${status.message}` : '')
 
   return (
     <footer className="print-bar" ref={dock}>
       <div className="dock">
         <div className="print-controls">
           <label className="dock-field">
-            <span className="dock-label">Job</span>
+            <span className="dock-label">{t('print.job')}</span>
             <Select
               value={project.mode}
-              options={MODE_OPTIONS}
+              options={modeOptions()}
               onChange={(v) => update({ mode: v })}
             />
           </label>
           <label className="dock-field">
-            <span className="dock-label">Copies</span>
+            <span className="dock-label">{t('print.copies')}</span>
             <input
               type="number"
               min={1}
@@ -142,21 +148,24 @@ export function PrintBar(): React.JSX.Element {
             />
           </label>
           <label className="dock-field printer">
-            <span className="dock-label">Printer</span>
+            <span className="dock-label">{t('print.printer')}</span>
             {queues && queues.length > 0 ? (
-              <select aria-label="Printer" value={queue} onChange={(e) => setQueue(e.target.value)}>
+              <select
+                aria-label={t('print.printer')}
+                value={queue}
+                onChange={(e) => setQueue(e.target.value)}
+              >
                 {queues.map((q) => (
                   <option key={q.name} value={q.name}>
-                    {q.name}
-                    {q.enabled ? '' : ' (paused)'}
+                    {q.enabled ? q.name : t('print.pausedName', { name: q.name })}
                   </option>
                 ))}
               </select>
             ) : (
               <span className="status">
                 {queues
-                  ? `No iColor 250${IS_WINDOWS ? ' or LX610 on this PC' : ' on this Mac'}. You can still make and save stickers.`
-                  : 'Looking for the printer…'}
+                  ? t(IS_WINDOWS ? 'print.noneWindows' : 'print.noneMac')
+                  : t('print.looking')}
               </span>
             )}
           </label>
@@ -169,7 +178,7 @@ export function PrintBar(): React.JSX.Element {
           title={blocked ?? undefined}
           onClick={() => void send()}
         >
-          <span>{busy ? 'Sending…' : MODES[project.mode].action}</span>
+          <span>{busy ? t('print.sending') : t(MODES[project.mode].action)}</span>
           <span className="send-mark" aria-hidden="true">
             <Icon name="cut" size={16} />
           </span>

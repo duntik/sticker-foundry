@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fixed, t, type MessageKey } from '../core/i18n'
 import { MAX_LENGTH_MM, MIN_LENGTH_MM, PRINTABLE_WIDTH_MM } from '../core/printer/device'
 import { mmToIn } from '../core/units'
 import type { QueueInfo, QueueStatus } from '../shared/api'
@@ -42,15 +43,15 @@ export async function findQueues(
 }
 
 /** Printer and job states that need someone at the printer, and what to say about them. */
-const PROBLEMS: [RegExp, string][] = [
-  [/Offline/, 'Windows can’t reach it. Check that it’s on and its USB cable is plugged in.'],
-  [/PaperOut/, 'it’s out of label stock.'],
-  [/PaperJam/, 'the label stock is jammed.'],
-  [/PaperProblem/, 'there’s a problem with the label stock.'],
-  [/DoorOpen/, 'a cover is open.'],
-  [/NoToner/, 'it’s out of ink.'],
-  [/UserIntervention/, 'it needs attention. Check the printer.'],
-  [/Error|Blocked/, 'it reports an error. Check the printer and the Windows print queue.']
+const PROBLEMS: [RegExp, MessageKey][] = [
+  [/Offline/, 'printer.offline'],
+  [/PaperOut/, 'printer.paperOut'],
+  [/PaperJam/, 'printer.paperJam'],
+  [/PaperProblem/, 'printer.paperProblem'],
+  [/DoorOpen/, 'printer.doorOpen'],
+  [/NoToner/, 'printer.noInk'],
+  [/UserIntervention/, 'printer.attention'],
+  [/Error|Blocked/, 'printer.error']
 ]
 
 export async function queueState(
@@ -66,11 +67,13 @@ export async function queueState(
   if (/\bPaused\b/.test(r.status)) return { state: 'disabled', message: '' }
   const all = [r.status, ...r.jobs].join(', ')
   const problem = PROBLEMS.find(([re]) => re.test(all))
-  if (problem) return { state: 'error', message: problem[1] }
+  if (problem) return { state: 'error', message: t(problem[1]) }
   if (r.jobs.length > 0 || /Printing|Processing|Busy/.test(r.status))
     return { state: 'printing', message: '' }
   return { state: 'idle', message: '' }
 }
+
+const local = (n: string): string => fixed(Number(n), 1)
 
 const asQueueError = (e: unknown): QueueError =>
   new QueueError(e instanceof Error ? e.message : String(e))
@@ -126,7 +129,12 @@ export async function submitPdf(
     const size = /^PAGE_SIZE (\S+) (\S+) (\S+) (\S+)$/.exec(e instanceof Error ? e.message : '')
     if (size)
       throw new QueueError(
-        `The printer driver won’t take a ${size[1]} × ${size[2]} mm label: it would print on ${size[3]} × ${size[4]} mm. Check the paper size in the printer’s Printing Preferences.`
+        t('printer.pageSize', {
+          w: local(size[1]),
+          l: local(size[2]),
+          gotW: local(size[3]),
+          gotL: local(size[4])
+        })
       )
     throw asQueueError(e)
   } finally {

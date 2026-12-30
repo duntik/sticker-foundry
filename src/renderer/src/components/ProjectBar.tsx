@@ -1,3 +1,4 @@
+import { t } from '../../../core/i18n'
 import mark from '../../../../build/icon-src/icon.svg'
 import { fileName } from '../copy'
 import { useStore } from '../store'
@@ -12,24 +13,24 @@ export function ProjectBar(): React.JSX.Element {
         <div className="brand-text">
           <p className="brand-name">Sticker Foundry</p>
           <p className="project-name" title={path ?? undefined}>
-            {path ? fileName(path) : 'Untitled project'}
+            {path ? fileName(path) : t('project.untitled')}
           </p>
         </div>
       </div>
-      <div className="segmented wide" role="group" aria-label="Layout mode">
+      <div className="segmented wide" role="group" aria-label={t('project.layoutMode')}>
         <button
           type="button"
           aria-pressed={project.layoutMode === 'free'}
           onClick={() => update({ layoutMode: 'free' })}
         >
-          Free layout
+          {t('project.free')}
         </button>
         <button
           type="button"
           aria-pressed={project.layoutMode === 'sheet'}
           onClick={() => update({ layoutMode: 'sheet' })}
         >
-          Sticker sheets
+          {t('project.sheets')}
         </button>
       </div>
     </div>

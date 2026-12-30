@@ -1,3 +1,4 @@
+import { t } from '../../../core/i18n'
 import { fileName } from '../copy'
 import { useStore } from '../store'
 import { Modal } from './Modal'
@@ -8,21 +9,22 @@ export function UnsavedChanges(): React.JSX.Element | null {
   const path = useStore((s) => s.path)
   const resolve = useStore((s) => s.resolveDiscard)
   if (!pending) return null
-  const name = path ? `“${fileName(path)}”` : 'this project'
   return (
     <Modal titleId="unsaved-title" onClose={() => void resolve('cancel')}>
-      <h2 id="unsaved-title">Save changes to {name}?</h2>
-      <p>Your changes will be lost if you don’t save them.</p>
+      <h2 id="unsaved-title">
+        {path ? t('unsaved.title', { name: fileName(path) }) : t('unsaved.titleNew')}
+      </h2>
+      <p>{t('unsaved.body')}</p>
       <div className="modal-actions">
         <button type="button" className="button" onClick={() => void resolve('discard')}>
-          Don’t save
+          {t('unsaved.dont')}
         </button>
         <span className="modal-actions-gap" />
         <button type="button" className="button" onClick={() => void resolve('cancel')}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="button" className="button primary" onClick={() => void resolve('save')}>
-          Save
+          {t('common.save')}
         </button>
       </div>
     </Modal>

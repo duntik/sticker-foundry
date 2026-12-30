@@ -1,3 +1,4 @@
+import { t } from '../core/i18n'
 import { IMAGE_FILE } from './images'
 
 /** Image types a sticker can be made from, by MIME type, with the extension each is stored under. */
@@ -52,7 +53,7 @@ export function extForType(contentType: string | null | undefined): string | nul
  */
 export function nameForImage(url: string, contentType: string | null | undefined): string {
   const ext = extForType(contentType) ?? '.png'
-  if (/^data:/i.test(url)) return `Web image${ext}`
+  if (/^data:/i.test(url)) return `${t('file.webImage')}${ext}`
   let segment: string
   try {
     segment = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '')
@@ -61,11 +62,11 @@ export function nameForImage(url: string, contentType: string | null | undefined
   }
   if (IMAGE_FILE.test(segment)) return segment
   const stem = segment.replace(/\.[^.]*$/, '').trim()
-  return `${stem || 'Web image'}${ext}`
+  return `${stem || t('file.webImage')}${ext}`
 }
 
 /** Clipboard images arrive as "image.png"; give them a name that says where they came from. */
 export function pastedName(name: string, type: string): string {
   if (name && !/^image\.\w+$/i.test(name)) return name
-  return `Pasted image${extForType(type) ?? IMAGE_FILE.exec(name)?.[0] ?? '.png'}`
+  return `${t('file.pastedImage')}${extForType(type) ?? IMAGE_FILE.exec(name)?.[0] ?? '.png'}`
 }

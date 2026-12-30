@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { z } from 'zod'
 import { DEFAULT_PAGE } from '../layout/pack'
 import { DEFAULT_SHEET } from '../layout/sheet'
@@ -164,7 +165,7 @@ export function migrate(raw: unknown): Project {
   if (version > PROJECT_VERSION)
     throw new ProjectError(
       'newer-version',
-      `This project was saved by a newer Sticker Foundry (schema ${version}; this app reads up to ${PROJECT_VERSION}).`
+      t('error.projectNewer', { version, max: PROJECT_VERSION })
     )
   // Version 1 is the first schema; later versions add upgrade steps here, oldest first.
   const parsed = projectSchema.safeParse(raw)

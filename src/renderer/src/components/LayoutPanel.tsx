@@ -1,9 +1,10 @@
+import { t } from '../../../core/i18n'
 import { MAX_LENGTH_MM, MIN_LENGTH_MM } from '../../../core/printer/device'
 import { inToMm, mmToIn } from '../../../core/units'
 import { useStore } from '../store'
 import { BackgroundRow } from './BackgroundRow'
 import { Row, Section, Slider } from './fields'
-import { mm } from '../copy'
+import { inchText, mm } from '../copy'
 
 const QUICK_LENGTHS_IN = [1, 2, 3, 4, 5, 6, 8, 12]
 
@@ -13,9 +14,9 @@ export function LayoutPanel(): React.JSX.Element {
   const page = project.page
   const fixed = page.length.mode === 'fixed' ? page.length.mm : null
   return (
-    <Section title="Layout">
+    <Section title={t('layout.title')}>
       <BackgroundRow />
-      <Row label="Spacing">
+      <Row label={t('layout.spacing')}>
         <Slider
           name="gapMm"
           value={page.gapMm}
@@ -26,7 +27,7 @@ export function LayoutPanel(): React.JSX.Element {
           format={mm}
         />
       </Row>
-      <Row label="Label length">
+      <Row label={t('layout.labelLength')}>
         <select
           value={fixed === null ? 'auto' : String(fixed)}
           onChange={(e) =>
@@ -38,20 +39,20 @@ export function LayoutPanel(): React.JSX.Element {
             })
           }
         >
-          <option value="auto">As short as fits</option>
+          <option value="auto">{t('layout.shortest')}</option>
           {QUICK_LENGTHS_IN.map((i) => (
             <option key={i} value={String(inToMm(i))}>
-              {i} in
+              {inchText(i)}
             </option>
           ))}
           {fixed !== null && !QUICK_LENGTHS_IN.some((i) => Math.abs(inToMm(i) - fixed) < 0.01) && (
-            <option value={String(fixed)}>{mmToIn(fixed).toFixed(2)} in</option>
+            <option value={String(fixed)}>{inchText(mmToIn(fixed), 2)}</option>
           )}
         </select>
         {fixed !== null && (
           <input
             type="number"
-            aria-label="Label length in inches"
+            aria-label={t('layout.labelLengthIn')}
             min={mmToIn(MIN_LENGTH_MM)}
             max={mmToIn(MAX_LENGTH_MM)}
             step={0.25}
@@ -64,7 +65,7 @@ export function LayoutPanel(): React.JSX.Element {
           />
         )}
       </Row>
-      <Row label="Repeat the set">
+      <Row label={t('layout.repeat')}>
         <input
           type="number"
           min={1}
@@ -77,7 +78,7 @@ export function LayoutPanel(): React.JSX.Element {
       </Row>
       {Object.keys(project.pins).length > 0 && (
         <button type="button" className="button small" onClick={clearPins}>
-          Unpin all and lay out again
+          {t('layout.unpinAll')}
         </button>
       )}
     </Section>

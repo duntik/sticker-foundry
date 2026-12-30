@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { Socket } from 'node:net'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { t } from '../core/i18n'
 import { WIN_HELPER_SCRIPT } from './winHelperScript'
 
 /** Runs one request in the helper and returns its answer. Injectable, so tests need no Windows. */
@@ -78,9 +79,7 @@ function runRequest(request: { op: string }): Promise<Reply> {
         if (running === helper) running = null
         helper.answer?.({
           ok: false,
-          error: sending
-            ? 'The printer driver did not answer. The job may still have been sent, so check the print queue before trying again.'
-            : 'The printer driver did not answer.'
+          error: sending ? t('printer.noAnswerSending') : t('printer.noAnswer')
         })
         helper.child.kill()
       },

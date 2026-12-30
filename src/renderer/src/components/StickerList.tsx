@@ -1,5 +1,6 @@
+import { fixed, t } from '../../../core/i18n'
 import { useEffect, useRef } from 'react'
-import { WARNING_TEXT } from '../copy'
+import { mm, WARNING_TEXT } from '../copy'
 import { useStore } from '../store'
 import { Icon } from './Icon'
 import { Thumb } from './Thumb'
@@ -14,10 +15,9 @@ export function StickerList(): React.JSX.Element {
       ?.querySelector(`[data-sticker="${selected}"]`)
       ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [selected])
-  if (project.stickers.length === 0)
-    return <p className="empty">Drop images anywhere in this window, or use Add images.</p>
+  if (project.stickers.length === 0) return <p className="empty">{t('stickers.empty')}</p>
   return (
-    <ul className="sticker-list" role="listbox" aria-label="Stickers" ref={list}>
+    <ul className="sticker-list" role="listbox" aria-label={t('stickers.title')} ref={list}>
       {project.stickers.map((s) => {
         const b = built.get(s.id)
         const first = b?.status === 'ok' ? b.pieces[0] : undefined
@@ -44,7 +44,7 @@ export function StickerList(): React.JSX.Element {
               {first ? (
                 <Thumb raster={first.raster} size={40} />
               ) : (
-                <span className="spinner" aria-label="Processing" />
+                <span className="spinner" aria-label={t('stickers.processing')} />
               )}
             </div>
             <div className="sticker-text">
@@ -57,9 +57,11 @@ export function StickerList(): React.JSX.Element {
                 </span>
               )}
               {b?.status === 'ok' && (
-                <span className="note" title="Cut size, including the rim and bleed">
-                  {first!.widthMm.toFixed(1)} × {first!.heightMm.toFixed(1)} mm
-                  {b.pieces.length > 1 ? `, ${b.pieces.length} pieces` : ''}
+                <span className="note" title={t('stickers.cutSize')}>
+                  {fixed(first!.widthMm, 1)} × {mm(first!.heightMm)}
+                  {b.pieces.length > 1
+                    ? `, ${t('stickers.pieces', { count: b.pieces.length })}`
+                    : ''}
                 </span>
               )}
               {b?.status === 'ok' &&
@@ -72,7 +74,7 @@ export function StickerList(): React.JSX.Element {
             </div>
             {project.layoutMode === 'free' && (
               <label className="qty" onClick={(e) => e.stopPropagation()}>
-                <span className="visually-hidden">Quantity</span>
+                <span className="visually-hidden">{t('stickers.quantity')}</span>
                 <input
                   type="number"
                   min={0}
@@ -84,7 +86,7 @@ export function StickerList(): React.JSX.Element {
             <button
               type="button"
               className="icon-button remove"
-              aria-label={`Remove ${s.name}`}
+              aria-label={t('stickers.remove', { name: s.name })}
               onClick={(e) => (e.stopPropagation(), removeSticker(s.id))}
             >
               <Icon name="close" size={14} />

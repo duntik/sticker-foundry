@@ -1,11 +1,12 @@
 import type { ArtStats, BuiltSticker, StickerSettings } from '../../core/sticker'
+import { language } from '../../core/i18n'
 import type { WorkerRequest, WorkerResponse } from './sticker.worker'
 
 type Pending = { resolve: (r: WorkerResponse) => void }
-/** A request without its id (Omit over each member of the union). */
+/** A request without its id and language (Omit over each member of the union). */
 type UnsentRequest = WorkerRequest extends infer R
   ? R extends WorkerRequest
-    ? Omit<R, 'reqId'>
+    ? Omit<R, 'reqId' | 'language'>
     : never
   : never
 
@@ -40,7 +41,7 @@ class StickerWorkers {
     return new Promise((resolve) => {
       this.pending.set(reqId, { resolve })
       // the bytes are copied (not transferred) so the store keeps the original image
-      slot.w.postMessage({ ...req, reqId } as WorkerRequest)
+      slot.w.postMessage({ ...req, reqId, language: language() } as WorkerRequest)
     })
   }
 

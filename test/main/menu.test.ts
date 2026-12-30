@@ -9,6 +9,8 @@ const actions = () => {
     send: (c) => void sent.push(c),
     showFileMenu: vi.fn(),
     clearRecent: vi.fn(),
+    language: () => ({ choice: 'system', system: 'de' }),
+    chooseLanguage: vi.fn(),
     checkForUpdates: vi.fn()
   }
   return { a, sent }
@@ -97,4 +99,18 @@ test('the app menu has Check for Updates… after About', () => {
   expect(appMenu.slice(0, 2).map((i) => i.role ?? i.label)).toEqual(['about', 'Check for Updates…'])
   click(appMenu[1])
   expect(a.checkForUpdates).toHaveBeenCalled()
+})
+
+test('View → Language lists the languages under their own names and switches', () => {
+  const { a } = actions()
+  const menu = byLabel(menuTemplate([], a, false), 'Language')
+  const list = (menu.submenu as MenuItemConstructorOptions[]).filter((i) => i.label)
+  expect(list.map((i) => [i.label, i.checked])).toEqual([
+    ['System language (Deutsch)', true],
+    ['English', false],
+    ['Deutsch', false],
+    ['Русский', false]
+  ])
+  click(list[3])
+  expect(a.chooseLanguage).toHaveBeenCalledWith('ru')
 })

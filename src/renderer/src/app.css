@@ -522,13 +522,20 @@ button {
 
 .row {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-columns: var(--row-label, 88px) minmax(0, 1fr);
   align-items: center;
   gap: 3px 10px;
   width: 100%;
   min-height: 28px;
 }
+/* German and Russian labels run longer than English ones */
+:lang(de),
+:lang(ru) {
+  --row-label: 104px;
+}
 .row-label {
+  hyphens: auto;
+  overflow-wrap: anywhere;
   color: var(--ink-soft);
 }
 .row-control {
@@ -1060,6 +1067,27 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.language-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mat-ink-soft);
+}
+.language-picker select {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+}
+.language-picker select:hover {
+  color: var(--mat-ink);
+}
+.language-picker option {
+  color: var(--ink);
 }
 
 /* ---------- print dock ---------- */

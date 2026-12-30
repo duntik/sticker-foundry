@@ -1,3 +1,5 @@
+import { t } from '../../../core/i18n'
+import { mm } from '../copy'
 import { useRef } from 'react'
 import { IMAGE_ACCEPT } from '../../../shared/images'
 import { BACKGROUND_BLEED_MM, useStore } from '../store'
@@ -10,19 +12,19 @@ export function BackgroundRow(): React.JSX.Element {
   const input = useRef<HTMLInputElement>(null)
   return (
     <Row
-      label="Background"
+      label={t('layout.background')}
       hint={
         background
-          ? `${background.name}, scaled to cover each label. Sticker rims run at least ${BACKGROUND_BLEED_MM} mm past the cut.`
-          : 'An image printed across the whole label, behind the stickers.'
+          ? t('layout.backgroundSet', { name: background.name, bleed: mm(BACKGROUND_BLEED_MM, 0) })
+          : t('layout.backgroundHint')
       }
     >
       <button type="button" className="button small" onClick={() => input.current?.click()}>
-        {background ? 'Change…' : 'Choose image…'}
+        {background ? t('layout.change') : t('layout.chooseImage')}
       </button>
       {background && (
         <button type="button" className="button small" onClick={() => void setBackground(null)}>
-          Remove
+          {t('common.remove')}
         </button>
       )}
       <input

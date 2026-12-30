@@ -1,9 +1,10 @@
+import { t } from '../../../core/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { fitScale, insideUsable, type Placed } from '../../../core/layout/pack'
 import { coverRect, labelCutPaths } from '../../../core/render/labelPdf'
 import type { BuiltSticker } from '../../../core/sticker'
 import type { Rgba } from '../../../core/types'
-import { inches, unplaceableText } from '../copy'
+import { inches, mm, unplaceableText } from '../copy'
 import { fitPage, sheetPicksSize, stickerOfPiece, useStore } from '../store'
 import { CANVAS } from '../theme'
 import { MM_PER_IN } from '../../../core/units'
@@ -173,9 +174,9 @@ function LabelCanvas({
   return (
     <figure className="label">
       <figcaption>
-        <span className="label-name">Label {index + 1}</span>
+        <span className="label-name">{t('preview.label', { n: index + 1 })}</span>
         <span className="label-size">
-          {inches(lengthMm)} ({lengthMm.toFixed(1)} mm)
+          {inches(lengthMm)} ({mm(lengthMm)})
         </span>
       </figcaption>
       <div className="label-body">
@@ -300,13 +301,16 @@ export function Preview(): React.JSX.Element {
   return (
     <section
       className="mat"
-      aria-label="Layout preview"
+      aria-label={t('preview.title')}
       ref={matRef}
       style={{ '--in': `${MM_PER_IN * scale}px` } as React.CSSProperties}
     >
       <div className="mat-bar">
         <span className="totals">
-          Labels: {layout.labels.length}, {layout.usedPct.toFixed(0)}% of the stock used
+          {t('preview.totals', {
+            n: layout.labels.length,
+            percent: layout.usedPct.toFixed(0)
+          })}
         </span>
         {selected && !sheetMode && (
           <span className="mat-tools">
@@ -314,11 +318,7 @@ export function Preview(): React.JSX.Element {
               type="button"
               className="button small"
               disabled={!rotateFits}
-              title={
-                rotateFits
-                  ? undefined
-                  : 'Turned, it would run past the label edge. Drag it somewhere roomier first.'
-              }
+              title={rotateFits ? undefined : t('preview.rotateNoRoom')}
               onClick={() =>
                 pin(selected.instanceId, {
                   label: selected.label,
@@ -329,7 +329,7 @@ export function Preview(): React.JSX.Element {
               }
             >
               <Icon name="rotate" size={14} />
-              Rotate
+              {t('preview.rotate')}
             </button>
             {project.pins[selected.instanceId] && (
               <button
@@ -338,14 +338,14 @@ export function Preview(): React.JSX.Element {
                 onClick={() => pin(selected.instanceId, null)}
               >
                 <Icon name="unpin" size={14} />
-                Unpin
+                {t('preview.unpin')}
               </button>
             )}
           </span>
         )}
       </div>
       {layout.unplaceable.length > 0 && (
-        <ul className="problems" aria-label="Stickers that don’t fit">
+        <ul className="problems" aria-label={t('preview.problems')}>
           {layout.unplaceable.map((u) => {
             const hash = u.instanceId.lastIndexOf('#')
             const pid = hash < 0 ? u.instanceId : u.instanceId.slice(0, hash)
@@ -358,7 +358,7 @@ export function Preview(): React.JSX.Element {
                 </span>
                 {!sheetPicksSize(project) && (
                   <button type="button" className="button small" onClick={() => scaleToFit(pid)}>
-                    Scale to fit
+                    {t('preview.scaleToFit')}
                   </button>
                 )}
               </li>

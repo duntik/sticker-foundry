@@ -4,6 +4,7 @@ import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { IPC, type DroppedFile, type MenuCommand } from '../shared/api'
+import { LanguageSetting } from './language'
 import { MaterialLibrary } from './materials'
 import { fileMenuItems, menuTemplate, type MenuActions } from './menu'
 import { openedPaths, sortOpenedPaths } from './openFiles'
@@ -17,6 +18,7 @@ let rendererReady = false
 const pendingFiles: string[] = []
 
 let recent: RecentProjects | null = null
+let languages: LanguageSetting | null = null
 
 const updater = new Updater({
   window: () => mainWindow,
@@ -83,6 +85,11 @@ const menuActions: MenuActions = {
     })
   },
   clearRecent: () => recent?.clear(),
+  language: () => ({
+    choice: languages?.choice ?? 'system',
+    system: languages?.system ?? 'en'
+  }),
+  chooseLanguage: (choice) => languages?.choose(choice),
   checkForUpdates: () => updater.checkNow()
 }
 
@@ -155,8 +162,17 @@ app.whenReady().then(() => {
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
   recent = new RecentProjects(app.getPath('userData'))
   recent.onChange(refreshMenu)
+  const setting = new LanguageSetting(app.getPath('userData'), app.getPreferredSystemLanguages())
+  languages = setting
+  setting.onChange(() => {
+    refreshMenu()
+    mainWindow?.webContents.send(IPC.languageChanged, {
+      choice: setting.choice,
+      language: setting.current
+    })
+  })
   refreshMenu()
-  registerIpc(recent, new MaterialLibrary(app.getPath('userData')), updater)
+  registerIpc(recent, new MaterialLibrary(app.getPath('userData')), updater, setting)
   createWindow()
   updater.start()
   app.on('activate', () => {

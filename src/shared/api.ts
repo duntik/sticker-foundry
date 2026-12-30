@@ -1,3 +1,4 @@
+import type { Language, LanguageChoice } from '../core/i18n'
 import type { LayoutResult } from '../core/layout/pack'
 import type { Material } from '../core/materials'
 import type { Project } from '../core/project/schema'
@@ -46,6 +47,12 @@ export type MenuCommand =
     }
   | { type: 'openRecent'; path: string }
 
+/** The language setting, and the language it comes to on this computer. */
+export interface LanguageState {
+  choice: LanguageChoice
+  language: Language
+}
+
 export interface DroppedFile {
   name: string
   bytes: Uint8Array
@@ -83,6 +90,11 @@ export interface IcolorApi {
   onMenuCommand(cb: (command: MenuCommand) => void): () => void
   /** An update has downloaded and is installed on restart (or the next quit). */
   onUpdateReady(cb: (version: string) => void): () => void
+  /** Answers at once, so the first render is already in the right language. */
+  language(): LanguageState
+  setLanguage(choice: LanguageChoice): Promise<void>
+  /** The language was changed, in the menu or with setLanguage. */
+  onLanguage(cb: (state: LanguageState) => void): () => void
   /** Restarts into the downloaded update; false while labels are being sent to the printer. */
   installUpdate(): Promise<boolean>
 }
@@ -106,6 +118,9 @@ export const IPC = {
   closeRequest: 'icolor:close-request',
   answerClose: 'icolor:answer-close',
   menuCommand: 'icolor:menu-command',
+  language: 'icolor:language',
+  setLanguage: 'icolor:set-language',
+  languageChanged: 'icolor:language-changed',
   updateReady: 'icolor:update-ready',
   installUpdate: 'icolor:install-update'
 } as const

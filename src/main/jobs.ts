@@ -1,3 +1,4 @@
+import { t } from '../core/i18n'
 import type { Material } from '../core/materials'
 import { buildCutJob } from '../core/printer/cutjob'
 import { PRINTABLE_WIDTH_MM } from '../core/printer/device'
@@ -50,7 +51,7 @@ export async function sendLabels(
         paths: paths.length
       })
     } catch (e) {
-      throw new Error(`Could not prepare label ${i + 1}; nothing was sent: ${describe(e)}`, {
+      throw new Error(t('job.prepareFailed', { label: i + 1, reason: describe(e) }), {
         cause: e
       })
     }
@@ -77,10 +78,9 @@ export async function sendLabels(
           jobs.push(id)
           io.log(`  print sent: ${id}`)
         } catch (e) {
-          throw new Error(
-            `Print failed on ${name} (copy ${copy}); nothing more was sent: ${describe(e)}`,
-            { cause: e }
-          )
+          throw new Error(t('job.printFailed', { label: i + 1, copy, reason: describe(e) }), {
+            cause: e
+          })
         }
       }
       if (cut) {
@@ -89,10 +89,9 @@ export async function sendLabels(
           jobs.push(id)
           io.log(`  cut sent: ${id} (${paths} paths)`)
         } catch (e) {
-          throw new Error(
-            `Cut failed on ${name} (copy ${copy}); nothing more was sent: ${describe(e)}`,
-            { cause: e }
-          )
+          throw new Error(t('job.cutFailed', { label: i + 1, copy, reason: describe(e) }), {
+            cause: e
+          })
         }
       }
     }

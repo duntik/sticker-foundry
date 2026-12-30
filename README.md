@@ -50,6 +50,9 @@ Sticker Foundry generates its own cut jobs and sends them through the Mac's prin
 - In the sticker list, ↑ ↓ pick a sticker, + − change its quantity, Esc deselects, and ⌫ removes it after asking.
 - ⌘P only takes you to the Print button. A keystroke never starts the printer on its own.
 
+**Languages**
+- English, German and Russian. The app follows the computer's language; change it on the start screen or under View → Language. [Adding a language](docs/TRANSLATING.md) takes one file.
+
 ## Requirements
 
 - An **Apple silicon Mac** (M1 or newer) running macOS 13 or later, or a **Windows 10 or 11** PC (see [Windows](#windows)).

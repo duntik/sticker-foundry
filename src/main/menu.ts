@@ -1,5 +1,6 @@
 import { basename } from 'node:path'
 import type { MenuItemConstructorOptions } from 'electron'
+import { LANGUAGE_CODES, LANGUAGES, t, type Language, type LanguageChoice } from '../core/i18n'
 import type { MenuCommand } from '../shared/api'
 
 /** What the menu needs from the main process; kept apart so the template can be tested. */
@@ -10,6 +11,9 @@ export interface MenuActions {
   showFileMenu(): void
   /** Empties Open Recent (its Clear Menu item). */
   clearRecent(): void
+  /** The language setting, and what "System language" stands for here. */
+  language(): { choice: LanguageChoice; system: Language }
+  chooseLanguage(choice: LanguageChoice): void
   /** Check for Updates… in the app menu. */
   checkForUpdates(): void
 }
@@ -24,10 +28,10 @@ export function fileMenuItems(
 ): MenuItemConstructorOptions[] {
   const send = sender(actions)
   return [
-    { label: 'New', accelerator: 'CmdOrCtrl+N', click: send('new') },
-    { label: 'Open…', accelerator: 'CmdOrCtrl+O', click: send('open') },
+    { label: t('menu.new'), accelerator: 'CmdOrCtrl+N', click: send('new') },
+    { label: t('menu.open'), accelerator: 'CmdOrCtrl+O', click: send('open') },
     {
-      label: 'Open Recent',
+      label: t('menu.openRecent'),
       submenu: [
         ...recent.map((path): MenuItemConstructorOptions => ({
           label: basename(path),
@@ -36,25 +40,45 @@ export function fileMenuItems(
         })),
         ...(recent.length
           ? [{ type: 'separator' } as const]
-          : [{ label: 'No Recent Projects', enabled: false }]),
-        { label: 'Clear Menu', enabled: recent.length > 0, click: () => actions.clearRecent() }
+          : [{ label: t('menu.noRecent'), enabled: false }]),
+        {
+          label: t('menu.clearRecent'),
+          enabled: recent.length > 0,
+          click: () => actions.clearRecent()
+        }
       ]
     },
     { type: 'separator' },
-    { label: 'Add Images…', accelerator: 'CmdOrCtrl+I', click: send('addImages') },
+    { label: t('menu.addImages'), accelerator: 'CmdOrCtrl+I', click: send('addImages') },
     {
-      label: 'Add Contact Sheet…',
+      label: t('menu.addContactSheet'),
       accelerator: 'Shift+CmdOrCtrl+I',
       click: send('addContactSheet')
     },
     { type: 'separator' },
-    { label: 'Save', accelerator: 'CmdOrCtrl+S', click: send('save') },
-    { label: 'Save As…', accelerator: 'Shift+CmdOrCtrl+S', click: send('saveAs') },
+    { label: t('menu.save'), accelerator: 'CmdOrCtrl+S', click: send('save') },
+    { label: t('menu.saveAs'), accelerator: 'Shift+CmdOrCtrl+S', click: send('saveAs') },
     { type: 'separator' },
     // Focus only; see runMenuCommand.
-    { label: 'Print…', accelerator: 'CmdOrCtrl+P', click: send('print') },
+    { label: t('menu.print'), accelerator: 'CmdOrCtrl+P', click: send('print') },
     { type: 'separator' },
-    { role: 'close' }
+    { role: 'close', label: t('menu.close') }
+  ]
+}
+
+/** View → Language: the system's, then every language under its own name. */
+function languageItems(actions: MenuActions): MenuItemConstructorOptions[] {
+  const { choice, system } = actions.language()
+  const item = (value: LanguageChoice, label: string): MenuItemConstructorOptions => ({
+    label,
+    type: 'radio',
+    checked: choice === value,
+    click: () => actions.chooseLanguage(value)
+  })
+  return [
+    item('system', t('language.system', { language: LANGUAGES[system].name })),
+    { type: 'separator' },
+    ...LANGUAGE_CODES.map((code) => item(code, LANGUAGES[code].name))
   ]
 }
 
@@ -71,27 +95,27 @@ export function menuTemplate(
           {
             role: 'appMenu' as const,
             submenu: [
-              { role: 'about' as const },
-              { label: 'Check for Updates…', click: () => actions.checkForUpdates() },
+              { role: 'about' as const, label: t('menu.about') },
+              { label: t('menu.checkForUpdates'), click: () => actions.checkForUpdates() },
               { type: 'separator' as const },
-              { role: 'services' as const },
+              { role: 'services' as const, label: t('menu.services') },
               { type: 'separator' as const },
-              { role: 'hide' as const },
-              { role: 'hideOthers' as const },
-              { role: 'unhide' as const },
+              { role: 'hide' as const, label: t('menu.hide') },
+              { role: 'hideOthers' as const, label: t('menu.hideOthers') },
+              { role: 'unhide' as const, label: t('menu.showAll') },
               { type: 'separator' as const },
-              { role: 'quit' as const }
+              { role: 'quit' as const, label: t('menu.quit') }
             ]
           }
         ]
       : []),
     {
-      label: 'File',
+      label: t('menu.file'),
       submenu: [
         ...fileMenuItems(recent, actions),
         // Hidden; macOS still answers its shortcut.
         {
-          label: 'Show File Menu',
+          label: t('menu.showFileMenu'),
           accelerator: 'CmdOrCtrl+F',
           visible: false,
           acceleratorWorksWhenHidden: true,
@@ -100,39 +124,51 @@ export function menuTemplate(
       ]
     },
     {
-      label: 'Edit',
+      label: t('menu.edit'),
       submenu: [
         // The renderer undoes typing while a text field has focus, else the last project change.
-        { label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: send('undo') },
-        { label: 'Redo', accelerator: 'Shift+CmdOrCtrl+Z', click: send('redo') },
+        { label: t('menu.undo'), accelerator: 'CmdOrCtrl+Z', click: send('undo') },
+        { label: t('menu.redo'), accelerator: 'Shift+CmdOrCtrl+Z', click: send('redo') },
         { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' }
+        { role: 'cut', label: t('menu.cut') },
+        { role: 'copy', label: t('menu.copy') },
+        { role: 'paste', label: t('menu.paste') },
+        { role: 'selectAll', label: t('menu.selectAll') }
       ]
     },
     {
-      label: 'Stickers',
+      label: t('menu.stickers'),
       submenu: [
-        { label: 'Duplicate', accelerator: 'CmdOrCtrl+D', click: send('duplicate') },
+        { label: t('menu.duplicate'), accelerator: 'CmdOrCtrl+D', click: send('duplicate') },
         // No accelerator: macOS would take Backspace from text fields. The renderer handles the key.
-        { label: 'Remove…', click: send('remove') },
+        { label: t('menu.remove'), click: send('remove') },
         { type: 'separator' },
-        { label: 'Free Layout', accelerator: 'CmdOrCtrl+1', click: send('layoutFree') },
-        { label: 'Sticker Sheets', accelerator: 'CmdOrCtrl+2', click: send('layoutSheet') }
+        { label: t('menu.layoutFree'), accelerator: 'CmdOrCtrl+1', click: send('layoutFree') },
+        { label: t('menu.layoutSheet'), accelerator: 'CmdOrCtrl+2', click: send('layoutSheet') }
       ]
     },
     {
-      label: 'View',
+      label: t('menu.view'),
       submenu: [
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
+        { role: 'resetZoom', label: t('menu.resetZoom') },
+        { role: 'zoomIn', label: t('menu.zoomIn') },
+        { role: 'zoomOut', label: t('menu.zoomOut') },
         { type: 'separator' },
-        { role: 'togglefullscreen' }
+        { role: 'togglefullscreen', label: t('menu.fullScreen') },
+        { type: 'separator' },
+        { label: t('language.menu'), submenu: languageItems(actions) }
       ]
     },
-    { role: 'windowMenu' }
+    {
+      role: 'windowMenu',
+      label: t('menu.window'),
+      submenu: [
+        { role: 'minimize', label: t('menu.minimize') },
+        { role: 'zoom', label: t('menu.zoom') },
+        ...(isMac
+          ? [{ type: 'separator' as const }, { role: 'front' as const, label: t('menu.front') }]
+          : [{ role: 'close' as const, label: t('menu.close') }])
+      ]
+    }
   ]
 }

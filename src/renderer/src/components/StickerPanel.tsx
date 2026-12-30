@@ -1,3 +1,4 @@
+import { fixed, t } from '../../../core/i18n'
 import { useState } from 'react'
 import { fillCount, fullWidthArtHeight } from '../../../core/layout/pack'
 import type { StickerSettings } from '../../../core/sticker'
@@ -29,22 +30,18 @@ export function StickerPanel(): React.JSX.Element | null {
   const height = unit === 'mm' ? s.heightMm : mmToIn(s.heightMm)
 
   return (
-    <Section title={scope === 'all' ? 'All stickers' : sticker.name}>
-      <div className="segmented wide" role="group" aria-label="Apply settings to">
+    <Section title={scope === 'all' ? t('sticker.all') : sticker.name}>
+      <div className="segmented wide" role="group" aria-label={t('sticker.scope')}>
         <button type="button" aria-pressed={scope === 'one'} onClick={() => setScope('one')}>
-          This sticker
+          {t('sticker.one')}
         </button>
         <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
-          All stickers
+          {t('sticker.all')}
         </button>
       </div>
       <Row
-        label="Art height"
-        hint={
-          sizedBySheet
-            ? 'Sticker sheets size stickers automatically.'
-            : 'The image itself; the rim and bleed add to it.'
-        }
+        label={t('sticker.artHeight')}
+        hint={sizedBySheet ? t('sticker.artHeightSheet') : t('sticker.artHeightHint')}
       >
         <input
           type="number"
@@ -61,8 +58,8 @@ export function StickerPanel(): React.JSX.Element | null {
         <Select
           value={unit}
           options={[
-            ['mm', 'mm'],
-            ['in', 'in']
+            ['mm', t('unit.mm')],
+            ['in', t('unit.in')]
           ]}
           onChange={setUnit}
         />
@@ -71,7 +68,7 @@ export function StickerPanel(): React.JSX.Element | null {
         <button
           type="button"
           className="button small"
-          title="Sizes the sticker, rim included, to 90% of the label width"
+          title={t('sticker.fullWidthHint')}
           onClick={() =>
             updateSettings(sticker.id, {
               heightMm:
@@ -86,7 +83,7 @@ export function StickerPanel(): React.JSX.Element | null {
             })
           }
         >
-          Full Width
+          {t('sticker.fullWidth')}
         </button>
       )}
       {scope === 'one' && project.stickers.length > 1 && !sizedBySheet && (
@@ -95,13 +92,10 @@ export function StickerPanel(): React.JSX.Element | null {
           className="button small"
           onClick={() => updateSettings('all', { heightMm: s.heightMm })}
         >
-          Make all this height
+          {t('sticker.sameHeight')}
         </button>
       )}
-      <Row
-        label="Rotation"
-        hint="Turns the art itself, at the same size. Layouts keep it this way up. Rotate on the label turns one copy."
-      >
+      <Row label={t('sticker.rotation')} hint={t('sticker.rotationHint')}>
         <Slider
           name="rotationDeg"
           value={s.rotationDeg}
@@ -116,23 +110,23 @@ export function StickerPanel(): React.JSX.Element | null {
         <button
           type="button"
           className="button small"
-          aria-label="Turn left 90°"
+          aria-label={t('sticker.turnLeft90')}
           onClick={() => set({ rotationDeg: turnDeg(s.rotationDeg, -90), turnLocked: true })}
         >
           <Icon name="rotate-left" size={14} />
-          Turn left
+          {t('sticker.turnLeft')}
         </button>
         <button
           type="button"
           className="button small"
-          aria-label="Turn right 90°"
+          aria-label={t('sticker.turnRight90')}
           onClick={() => set({ rotationDeg: turnDeg(s.rotationDeg, 90), turnLocked: true })}
         >
           <Icon name="rotate" size={14} />
-          Turn right
+          {t('sticker.turnRight')}
         </button>
       </div>
-      <Row label="Rim">
+      <Row label={t('sticker.rim')}>
         <Slider
           name="rimMm"
           value={s.rimMm}
@@ -143,13 +137,13 @@ export function StickerPanel(): React.JSX.Element | null {
           format={mm}
         />
       </Row>
-      <Row label="Rim color">
+      <Row label={t('sticker.rimColor')}>
         <Select
           value={s.rimFill.kind}
           options={[
-            ['white', 'White'],
-            ['color', 'Color'],
-            ['extend', 'Extend the edge']
+            ['white', t('sticker.rimWhite')],
+            ['color', t('sticker.rimCustom')],
+            ['extend', t('sticker.rimExtend')]
           ]}
           onChange={(k) =>
             set({
@@ -166,13 +160,13 @@ export function StickerPanel(): React.JSX.Element | null {
         {s.rimFill.kind === 'color' && (
           <input
             type="color"
-            aria-label="Rim color"
+            aria-label={t('sticker.rimColor')}
             value={toHex(s.rimFill.rgb)}
             onChange={(e) => set({ rimFill: { kind: 'color', rgb: fromHex(e.target.value) } })}
           />
         )}
       </Row>
-      <Row label="Bleed">
+      <Row label={t('sticker.bleed')}>
         <Slider
           name="bleedMm"
           value={s.bleedMm}
@@ -183,19 +177,19 @@ export function StickerPanel(): React.JSX.Element | null {
           format={mm}
         />
       </Row>
-      <Row label="Shape">
+      <Row label={t('sticker.shape')}>
         <Select
           value={s.shape}
           options={[
-            ['trace', 'Follow the art'],
-            ['circle', 'Circle'],
-            ['roundrect', 'Rounded rectangle'],
-            ['square', 'Square']
+            ['trace', t('sticker.shapeTrace')],
+            ['circle', t('sticker.shapeCircle')],
+            ['roundrect', t('sticker.shapeRoundRect')],
+            ['square', t('sticker.shapeSquare')]
           ]}
           onChange={(v) => set({ shape: v })}
         />
       </Row>
-      <Row label="Smoothing">
+      <Row label={t('sticker.smoothing')}>
         <Slider
           name="smoothing"
           value={s.smoothing}
@@ -206,66 +200,62 @@ export function StickerPanel(): React.JSX.Element | null {
           format={(v) => `${Math.round(v * 100)}%`}
         />
       </Row>
-      <Row label="Corners">
+      <Row label={t('sticker.corners')}>
         <Select
           value={s.corners}
           options={[
-            ['rounded', 'Rounded'],
-            ['sharp', 'Sharp']
+            ['rounded', t('sticker.cornersRounded')],
+            ['sharp', t('sticker.cornersSharp')]
           ]}
           onChange={(v) => set({ corners: v })}
         />
       </Row>
       <Row
-        label="Pieces"
-        hint={
-          project.layoutMode === 'sheet'
-            ? 'Sticker sheets keep each image as one sticker.'
-            : undefined
-        }
+        label={t('sticker.pieces')}
+        hint={project.layoutMode === 'sheet' ? t('sticker.piecesSheet') : undefined}
       >
         <Select
           value={project.layoutMode === 'sheet' ? 'join' : s.pieces}
           disabled={project.layoutMode === 'sheet'}
           options={[
-            ['join', 'Join into one sticker'],
-            ['separate', 'Cut each piece separately']
+            ['join', t('sticker.piecesJoin')],
+            ['separate', t('sticker.piecesSeparate')]
           ]}
           onChange={(v) => set({ pieces: v })}
         />
       </Row>
-      <Row label="Holes">
+      <Row label={t('sticker.holes')}>
         <Select
           value={s.fillHoles ? 'fill' : 'cut'}
           options={[
-            ['fill', 'Fill holes with the rim'],
-            ['cut', 'Leave holes unprinted']
+            ['fill', t('sticker.holesFill')],
+            ['cut', t('sticker.holesCut')]
           ]}
           onChange={(v) => set({ fillHoles: v === 'fill' })}
         />
       </Row>
-      <Row label="Background">
+      <Row label={t('sticker.background')}>
         <Select
           value={s.background}
           options={[
-            ['auto', 'Remove if the image has none'],
-            ['on', 'Always remove'],
-            ['off', 'Keep']
+            ['auto', t('sticker.backgroundAuto')],
+            ['on', t('sticker.backgroundOn')],
+            ['off', t('sticker.keep')]
           ]}
           onChange={(v) => set({ background: v })}
         />
       </Row>
-      <Row label="Old border">
+      <Row label={t('sticker.oldBorder')}>
         <Select
           value={s.peel}
           options={[
-            ['auto', 'Remove if found'],
-            ['off', 'Keep']
+            ['auto', t('sticker.oldBorderAuto')],
+            ['off', t('sticker.keep')]
           ]}
           onChange={(v) => set({ peel: v })}
         />
       </Row>
-      <Row label="Edge">
+      <Row label={t('sticker.edge')}>
         <Slider
           name="alphaThreshold"
           value={s.alphaThreshold}
@@ -276,7 +266,10 @@ export function StickerPanel(): React.JSX.Element | null {
           format={(v) => `${Math.round((v / 255) * 100)}%`}
         />
       </Row>
-      <Row label="Specks" hint={first ? `${first.removedSpecks} removed` : undefined}>
+      <Row
+        label={t('sticker.specks')}
+        hint={first ? t('sticker.specksRemoved', { n: first.removedSpecks }) : undefined}
+      >
         <Slider
           name="speckMinAreaMm2"
           value={s.speckMinAreaMm2}
@@ -284,12 +277,16 @@ export function StickerPanel(): React.JSX.Element | null {
           max={10}
           step={0.25}
           onChange={(v) => set({ speckMinAreaMm2: v })}
-          format={(v) => `${v.toFixed(2)} mm²`}
+          format={(v) => t('value.mm2', { n: fixed(v, 2) })}
         />
       </Row>
       <Row
-        label="Tiny pieces"
-        hint={`Stray stars and dots${first && s.dropTinyPieces ? `; ${first.droppedPieces} left out` : ''}.`}
+        label={t('sticker.tiny')}
+        hint={
+          first && s.dropTinyPieces
+            ? t('sticker.tinyHintCount', { n: first.droppedPieces })
+            : t('sticker.tinyHint')
+        }
       >
         <input
           type="checkbox"
@@ -297,7 +294,7 @@ export function StickerPanel(): React.JSX.Element | null {
           checked={s.dropTinyPieces}
           onChange={(e) => set({ dropTinyPieces: e.target.checked })}
         />
-        <span>Leave out tiny pieces far from the art</span>
+        <span>{t('sticker.tinyDrop')}</span>
       </Row>
       {first && project.layoutMode === 'free' && (
         <button
@@ -321,7 +318,7 @@ export function StickerPanel(): React.JSX.Element | null {
             )
           }
         >
-          Fill a label with this sticker
+          {t('sticker.fillLabel')}
         </button>
       )}
     </Section>

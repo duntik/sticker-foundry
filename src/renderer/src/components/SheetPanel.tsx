@@ -1,6 +1,7 @@
+import { t } from '../../../core/i18n'
 import { MAX_LENGTH_MM, MIN_LENGTH_MM } from '../../../core/printer/device'
 import { inToMm, mmToIn } from '../../../core/units'
-import { inches } from '../copy'
+import { inches, inchText } from '../copy'
 import { useStore } from '../store'
 import type { SheetStyle } from '../../../core/layout/sheet'
 import { BackgroundRow } from './BackgroundRow'
@@ -8,10 +9,10 @@ import { Row, Section, Select } from './fields'
 
 const QUICK_IN = [4, 6, 8, 12]
 
-const STYLES: [SheetStyle, string][] = [
-  ['auto', 'Auto layout'],
-  ['grid-2', '2 across'],
-  ['grid-3', '3 across']
+const styles = (): [SheetStyle, string][] => [
+  ['auto', t('sheet.auto')],
+  ['grid-2', t('sheet.across2')],
+  ['grid-3', t('sheet.across3')]
 ]
 
 /** Sheet mode: one of each image on sheets of a chosen length. */
@@ -20,9 +21,9 @@ export function SheetPanel(): React.JSX.Element {
   const sh = project.sheet
   const lengthIn = mmToIn(sh.lengthMm)
   return (
-    <Section title="Sticker sheets">
-      <div className="segmented wide" role="group" aria-label="Sheet layout">
-        {STYLES.map(([style, label]) => (
+    <Section title={t('sheet.title')}>
+      <div className="segmented wide" role="group" aria-label={t('sheet.layout')}>
+        {styles().map(([style, label]) => (
           <button
             key={style}
             type="button"
@@ -34,7 +35,7 @@ export function SheetPanel(): React.JSX.Element {
         ))}
       </div>
       <BackgroundRow />
-      <Row label="Sheet length">
+      <Row label={t('sheet.length')}>
         <span className="chips">
           {QUICK_IN.map((i) => (
             <button
@@ -44,13 +45,13 @@ export function SheetPanel(): React.JSX.Element {
               aria-pressed={Math.abs(lengthIn - i) < 0.01}
               onClick={() => setSheet({ lengthMm: inToMm(i) })}
             >
-              {i} in
+              {inchText(i)}
             </button>
           ))}
         </span>
         <input
           type="number"
-          aria-label="Custom sheet length in inches"
+          aria-label={t('sheet.lengthCustom')}
           min={mmToIn(MIN_LENGTH_MM)}
           max={mmToIn(MAX_LENGTH_MM)}
           step={0.25}
@@ -61,22 +62,22 @@ export function SheetPanel(): React.JSX.Element {
               setSheet({ lengthMm: inToMm(v) })
           }}
         />
-        <span className="unit">in</span>
+        <span className="unit">{t('unit.in')}</span>
       </Row>
       {sh.style === 'auto' && (
-        <Row label="Sticker size">
+        <Row label={t('sheet.size')}>
           <Select
             value={sh.sizing}
             options={[
-              ['auto', 'As big as fits'],
-              ['fixed', 'Each sticker’s own height']
+              ['auto', t('sheet.sizeAuto')],
+              ['fixed', t('sheet.sizeFixed')]
             ]}
             onChange={(v) => setSheet({ sizing: v })}
           />
         </Row>
       )}
       {sh.style === 'auto' && sh.sizing === 'auto' && (
-        <Row label="Smallest size">
+        <Row label={t('sheet.smallest')}>
           <input
             type="number"
             min={0.25}
@@ -87,33 +88,40 @@ export function SheetPanel(): React.JSX.Element {
               setSheet({ minSizeMm: inToMm(Math.max(0.25, Number(e.target.value))) })
             }
           />
-          <span className="unit">in</span>
+          <span className="unit">{t('unit.in')}</span>
         </Row>
       )}
       {sh.style === 'auto' && (
-        <Row label="Rotation">
+        <Row label={t('sheet.rotation')}>
           <input
             type="checkbox"
             checked={sh.allowRotate}
             onChange={(e) => setSheet({ allowRotate: e.target.checked })}
           />
-          <span>Allow turning stickers sideways</span>
+          <span>{t('sheet.allowTurn')}</span>
         </Row>
       )}
-      <Row label="Fill">
+      <Row label={t('sheet.fill')}>
         <input
           type="checkbox"
           checked={sh.repeatToFill}
           onChange={(e) => setSheet({ repeatToFill: e.target.checked })}
         />
-        <span>Repeat stickers to fill each sheet</span>
+        <span>{t('sheet.repeat')}</span>
       </Row>
       <p className="readout">
-        {sheet?.sizeMm ? `Stickers about ${mmToIn(sheet.sizeMm).toFixed(1)} in, ` : ''}
-        {sheet?.grid
-          ? `${sheet.grid.perSheet} per sheet, cells ${inches(sheet.grid.wMm)} × ${inches(sheet.grid.hMm)}, `
-          : ''}
-        {layout.labels.length} {layout.labels.length === 1 ? 'sheet' : 'sheets'}
+        {[
+          sheet?.sizeMm && t('sheet.about', { size: inchText(mmToIn(sheet.sizeMm), 1) }),
+          sheet?.grid &&
+            t('sheet.grid', {
+              n: sheet.grid.perSheet,
+              w: inches(sheet.grid.wMm),
+              h: inches(sheet.grid.hMm)
+            }),
+          t('sheet.sheets', { count: layout.labels.length })
+        ]
+          .filter(Boolean)
+          .join(', ')}
       </p>
     </Section>
   )

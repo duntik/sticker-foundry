@@ -22,7 +22,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code fits together,
 - `npm test`, `npm run typecheck`, `npm run lint` and `npm run e2e` should pass. `npx eslint . --fix` applies the formatting (Prettier: no semicolons, single quotes, 100 columns).
 - Keep `src/core/` free of `electron`, `fs`, `child_process` and `usb` imports.
 - Project file changes go through `migrate()` in `src/core/project/schema.ts`, so older `.icstudio` files keep opening.
-- User-facing text is plain language and says what to do next.
+- User-facing text is plain language and says what to do next. It lives in `src/core/i18n`, one file per language; see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 ## Printer safety
 

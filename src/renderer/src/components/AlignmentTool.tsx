@@ -1,3 +1,4 @@
+import { fixed, t } from '../../../core/i18n'
 import { useState } from 'react'
 import { copyMaterial } from '../../../core/materials'
 import {
@@ -7,7 +8,7 @@ import {
   type AlignReading,
   type CircleId
 } from '../../../core/printer/alignTarget'
-import { ipcErrorText } from '../copy'
+import { inchText, ipcErrorText, materialName, mm } from '../copy'
 import { currentMaterial, useStore } from '../store'
 import { Modal } from './Modal'
 
@@ -17,12 +18,7 @@ const key = (L: number, id: number, side: 'top' | 'left'): string => `${L}-${id}
 /** How to read one circle: the top and left scales, with + and − marked as printed. */
 function ReadingDiagram(): React.JSX.Element {
   return (
-    <svg
-      className="align-diagram"
-      viewBox="0 0 160 120"
-      role="img"
-      aria-label="Read the top and left scales where the cut line crosses them"
-    >
+    <svg className="align-diagram" viewBox="0 0 160 120" role="img" aria-label={t('align.diagram')}>
       <circle className="d-art" cx="90" cy="64" r="40" />
       <circle className="d-cut" cx="90" cy="64" r="44" />
       <line x1="90" y1="8" x2="90" y2="40" className="d-ink" strokeWidth="1.5" />
@@ -62,10 +58,10 @@ function ReadingDiagram(): React.JSX.Element {
         +
       </text>
       <text x="112" y="24" fontSize="9" className="d-soft-text">
-        Top
+        {t('align.top')}
       </text>
       <text x="22" y="54" fontSize="9" className="d-soft-text">
-        Left
+        {t('align.left')}
       </text>
     </svg>
   )
@@ -118,57 +114,49 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
   }
 
   const save = (): void => {
-    const base = material.builtIn ? copyMaterial(material, ', aligned') : material
+    const base = material.builtIn
+      ? copyMaterial({ ...material, name: materialName(material) }, t('material.suffixAligned'))
+      : material
     void saveMaterial({ ...base, calibration: solved, calibrated: true })
     onClose()
   }
 
   const c = material.calibration
   const rows: [string, string, string][] = [
-    ['Across offset', `${c.offsetXmm.toFixed(2)} mm`, `${solved.offsetXmm.toFixed(2)} mm`],
-    ['Across stretch', c.scaleX.toFixed(4), solved.scaleX.toFixed(4)],
-    ['Along stretch', c.scaleY.toFixed(4), solved.scaleY.toFixed(4)],
-    [
-      'Along pivot (from label end)',
-      `${c.anchorYmm.toFixed(1)} mm`,
-      `${solved.anchorYmm.toFixed(1)} mm`
-    ],
-    ['Along offset', `${c.offsetYmm.toFixed(2)} mm`, `${solved.offsetYmm.toFixed(2)} mm`]
+    [t('align.acrossOffset'), mm(c.offsetXmm, 2), mm(solved.offsetXmm, 2)],
+    [t('align.acrossStretch'), fixed(c.scaleX, 4), fixed(solved.scaleX, 4)],
+    [t('align.alongStretch'), fixed(c.scaleY, 4), fixed(solved.scaleY, 4)],
+    [t('align.alongPivot'), mm(c.anchorYmm, 1), mm(solved.anchorYmm, 1)],
+    [t('align.alongOffset'), mm(c.offsetYmm, 2), mm(solved.offsetYmm, 2)]
   ]
 
   return (
     <Modal titleId="align-title" onClose={onClose} wide>
-      <h2 id="align-title">Cut alignment</h2>
-      <p className="modal-sub">{material.name}</p>
-      <ol className="steps" aria-label="Steps">
+      <h2 id="align-title">{t('align.title')}</h2>
+      <p className="modal-sub">{materialName(material)}</p>
+      <ol className="steps" aria-label={t('align.steps')}>
         {(['print', 'read', 'result'] as const).map((st, i) => (
           <li key={st} aria-current={step === st ? 'step' : undefined}>
             <span className="step-num">{i + 1}</span>
             {st === 'print'
-              ? 'Print the test'
+              ? t('align.stepPrint')
               : st === 'read'
-                ? 'Read the scales'
-                : 'Save the correction'}
+                ? t('align.stepRead')
+                : t('align.stepSave')}
           </li>
         ))}
       </ol>
       {step === 'print' && (
         <>
-          <p>
-            Load blank label stock, then print the test. It prints three labels, 2, 4 and 6 in long,
-            each with grey circles 1, 2 and 3, and cuts around every circle. Each circle has mm
-            scales crossing its edge, so you can read where the knife ran.
-          </p>
-          {!queue && (
-            <p className="status error">Choose a printer in the bar at the bottom first.</p>
-          )}
+          <p>{t('align.intro')}</p>
+          {!queue && <p className="status error">{t('align.choosePrinter')}</p>}
           {error && <p className="status error">{error}</p>}
           <div className="modal-actions">
             <button type="button" className="button" onClick={onClose}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="button" className="button" onClick={() => setStep('read')}>
-              I already printed them
+              {t('align.alreadyPrinted')}
             </button>
             <button
               type="button"
@@ -176,7 +164,7 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
               disabled={busy || !queue}
               onClick={() => void print()}
             >
-              {busy ? 'Printing…' : 'Print test labels'}
+              {busy ? t('align.printing') : t('align.print')}
             </button>
           </div>
         </>
@@ -186,11 +174,9 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
           <div className="align-howto">
             <ReadingDiagram />
             <p>
-              For each circle, find where the cut line crosses the <strong>top</strong> scale and
-              the <strong>left</strong> scale and type that number. 0 is the printed edge; leave it
-              at 0 if the cut is right on it. The scales are marked + and −: on the top scale + is
-              lower, on the left scale + is further right. Peeling the circle off can make the cut
-              easier to see.
+              {t('align.howto')
+                .split('*')
+                .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
             </p>
           </div>
           <table className="align-table">
@@ -199,19 +185,22 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
                 <th />
                 {CIRCLES.map((id) => (
                   <th key={id} colSpan={2}>
-                    Circle {id}
+                    {t('align.circle', { n: id })}
                   </th>
                 ))}
               </tr>
               <tr>
                 <th />
-                {CIRCLES.map((id) => [<th key={`${id}t`}>Top</th>, <th key={`${id}l`}>Left</th>])}
+                {CIRCLES.map((id) => [
+                  <th key={`${id}t`}>{t('align.top')}</th>,
+                  <th key={`${id}l`}>{t('align.left')}</th>
+                ])}
               </tr>
             </thead>
             <tbody>
               {ALIGN_LENGTHS_IN.map((L) => (
                 <tr key={L}>
-                  <th scope="row">{L} in label</th>
+                  <th scope="row">{t('align.labelLength', { length: inchText(L) })}</th>
                   {CIRCLES.map((id) =>
                     (['top', 'left'] as const).map((side) => (
                       <td key={`${id}${side}`}>
@@ -221,7 +210,10 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
                           min={-5}
                           max={5}
                           placeholder="0"
-                          aria-label={`${L} in label, circle ${id}, ${side} scale (mm)`}
+                          aria-label={t(side === 'top' ? 'align.readingTop' : 'align.readingLeft', {
+                            length: inchText(L),
+                            n: id
+                          })}
                           data-reading={key(L, id, side)}
                           value={values[key(L, id, side)] ?? ''}
                           onChange={(e) =>
@@ -235,12 +227,10 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
               ))}
             </tbody>
           </table>
-          {invalid && (
-            <p className="status error">Readings must be numbers between −5 and +5 mm.</p>
-          )}
+          {invalid && <p className="status error">{t('align.invalid')}</p>}
           <div className="modal-actions">
             <button type="button" className="button" onClick={() => setStep('print')}>
-              Back
+              {t('common.back')}
             </button>
             <button
               type="button"
@@ -248,7 +238,7 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
               disabled={invalid}
               onClick={() => setStep('result')}
             >
-              Work out the correction
+              {t('align.solve')}
             </button>
           </div>
         </>
@@ -259,8 +249,8 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
             <thead>
               <tr>
                 <th />
-                <th>Now</th>
-                <th>New</th>
+                <th>{t('align.now')}</th>
+                <th>{t('align.new')}</th>
               </tr>
             </thead>
             <tbody>
@@ -273,16 +263,15 @@ export function AlignmentTool({ onClose }: { onClose: () => void }): React.JSX.E
               ))}
             </tbody>
           </table>
-          <p className="note">
-            Print the test again afterwards: with the new values, every reading should come back 0
-            (within about 0.25 mm).
-          </p>
+          <p className="note">{t('align.after')}</p>
           <div className="modal-actions">
             <button type="button" className="button" onClick={() => setStep('read')}>
-              Back
+              {t('common.back')}
             </button>
             <button type="button" className="button primary" onClick={save}>
-              Save to {material.builtIn ? `a copy of ${material.name}` : material.name}
+              {t(material.builtIn ? 'align.saveCopy' : 'align.saveTo', {
+                name: materialName(material)
+              })}
             </button>
           </div>
         </>

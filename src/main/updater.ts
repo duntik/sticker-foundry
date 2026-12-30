@@ -1,5 +1,6 @@
 import { app, dialog, powerMonitor, type BrowserWindow } from 'electron'
 import electronUpdater from 'electron-updater'
+import { t } from '../core/i18n'
 
 /** How often a running app looks for a new release. */
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000
@@ -40,28 +41,22 @@ export class Updater {
       if (this.manual) {
         this.manual = false
         void this.say(
-          `Sticker Foundry ${info.version} is downloading.`,
-          'You’ll be asked to restart when it’s ready.'
+          t('update.downloading', { version: info.version }),
+          t('update.downloadingDetail')
         )
       }
     })
     this.updater.on('update-not-available', () => {
       if (this.manual) {
         this.manual = false
-        void this.say(
-          'Sticker Foundry is up to date.',
-          `You have the latest version, ${app.getVersion()}.`
-        )
+        void this.say(t('update.current'), t('update.currentDetail', { version: app.getVersion() }))
       }
     })
     this.updater.on('error', (e) => {
       console.error('[update]', e)
       if (this.manual) {
         this.manual = false
-        void this.say(
-          'Could not check for updates.',
-          'Check your internet connection and try again later.'
-        )
+        void this.say(t('update.failed'), t('update.failedDetail'))
       }
     })
   }
@@ -91,10 +86,7 @@ export class Updater {
   /** Check for Updates… in the app menu: says what it found. */
   checkNow(): void {
     if (!app.isPackaged) {
-      void this.say(
-        'Updates are checked in the installed app only.',
-        'This is a development build.'
-      )
+      void this.say(t('update.devOnly'), t('update.devOnlyDetail'))
       return
     }
     if (this.readyVersion) {

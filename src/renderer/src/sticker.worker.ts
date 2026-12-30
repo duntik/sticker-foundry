@@ -6,13 +6,16 @@ import {
   type BuiltSticker,
   type StickerSettings
 } from '../../core/sticker'
+import { setLanguage, t, type Language } from '../../core/i18n'
 import { splitContactSheet } from '../../core/image/contactSheet'
 import type { Rgba } from '../../core/types'
 
-export type WorkerRequest =
+/** `language` is the window's, for error texts: a worker has its own copy of the setting. */
+export type WorkerRequest = { language: Language } & (
   | { reqId: number; kind: 'build'; bytes: Uint8Array; settings: StickerSettings }
   | { reqId: number; kind: 'stats'; bytes: Uint8Array; settings: StickerSettings }
   | { reqId: number; kind: 'split'; bytes: Uint8Array }
+)
 export type WorkerResponse =
   | { reqId: number; kind: 'build'; pieces: BuiltSticker[] }
   | { reqId: number; kind: 'stats'; stats: ArtStats }
@@ -50,6 +53,7 @@ async function encodePng(img: Rgba): Promise<Uint8Array> {
 
 ctx.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const req = e.data
+  setLanguage(req.language)
   try {
     const src = await decode(req.bytes)
     if (req.kind === 'stats') {
@@ -77,9 +81,7 @@ ctx.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     const message = err instanceof Error ? err.message : String(err)
     ctx.postMessage({
       reqId: req.reqId,
-      error: /decode|source image/i.test(message)
-        ? 'This file is not an image the app can read (use PNG, JPEG, WebP or HEIC).'
-        : message
+      error: /decode|source image/i.test(message) ? t('error.notAnImageFile') : message
     } satisfies WorkerResponse)
   }
 }

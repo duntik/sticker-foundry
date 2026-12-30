@@ -1,3 +1,4 @@
+import { t } from '../core/i18n'
 import { net } from 'electron'
 import type { DroppedFile } from '../shared/api'
 import { IMAGE_FILE } from '../shared/images'
@@ -17,11 +18,10 @@ export async function fetchImage(
   // Chromium's net.fetch refuses data: URLs; Node's fetch decodes them.
   fetchFn: Fetch = (u) => (/^data:/i.test(u) ? fetch(u) : net.fetch(u))
 ): Promise<DroppedFile> {
-  if (!/^(https?:|data:image\/)/i.test(url))
-    throw new Error('only web images can be added this way')
+  if (!/^(https?:|data:image\/)/i.test(url)) throw new Error(t('error.webOnly'))
   const res = await fetchFn(url)
   if (!res.ok)
-    throw new Error(`the site answered ${res.status}${res.statusText ? ` ${res.statusText}` : ''}`)
+    throw new Error(t('error.webStatus', { status: `${res.status} ${res.statusText}`.trim() }))
   const type = res.headers.get('content-type')
   const name = nameForImage(url, type)
   // Some servers send images untyped or as octet-stream; trust an image file name in the URL then.
@@ -29,13 +29,13 @@ export async function fetchImage(
   const urlNamesImage = !/^data:/i.test(url) && IMAGE_FILE.test(new URL(url).pathname)
   if (!extForType(type) && !(untyped && urlNamesImage)) {
     throw new Error(
-      `it is not a PNG, JPEG, WebP, GIF, BMP or HEIC image${type ? ` (${type.split(';')[0]})` : ''}`
+      type ? t('error.webTypeNamed', { type: type.split(';')[0] }) : t('error.webType')
     )
   }
   const length = Number(res.headers.get('content-length'))
-  if (length > MAX_BYTES) throw new Error('the image is too large')
+  if (length > MAX_BYTES) throw new Error(t('error.webTooLarge'))
   const bytes = new Uint8Array(await res.arrayBuffer())
-  if (bytes.length > MAX_BYTES) throw new Error('the image is too large')
-  if (bytes.length === 0) throw new Error('the image is empty')
+  if (bytes.length > MAX_BYTES) throw new Error(t('error.webTooLarge'))
+  if (bytes.length === 0) throw new Error(t('error.webEmpty'))
   return { name, bytes }
 }

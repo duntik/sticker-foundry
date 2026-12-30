@@ -24,6 +24,10 @@ src/
 - Messages from main to the renderer are `on…` subscriptions: files opened from Finder, close requests and menu commands. Each returns a function that stops listening, and effects call it on cleanup (React's StrictMode mounts twice in development).
 - The menu bar is built in `main/menu.ts` and rebuilt when the recent-projects list changes. Each item sends a `MenuCommand`, and `renderer/src/shortcuts.ts` carries it out through the same store actions the buttons use. Commands are ignored while a dialog is open. That file also handles the sticker-list keys that have no menu item.
 
+## Languages
+
+`core/i18n/` holds one JSON file per language and `t(key, values)`, which every user-facing text goes through. The current language is a module variable, so each process has its own: `main/language.ts` reads the choice from `settings.json` (or takes the system's language) and tells the window, which passes it to the sticker workers with each request. The window asks for it synchronously before its first render. `App` subscribes to the language, so a switch renders everything again without losing any state.
+
 ## From an image to stickers
 
 `core/sticker.ts` `buildStickers(rgba, settings)` turns one decoded image into one or more `BuiltSticker` pieces:

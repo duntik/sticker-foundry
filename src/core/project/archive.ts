@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { migrate, ProjectError, type Project } from './schema'
 
@@ -18,10 +19,7 @@ export function loadProject(zip: Uint8Array): {
   try {
     files = unzipSync(zip)
   } catch {
-    throw new ProjectError(
-      'corrupt',
-      'The project file is damaged or is not an Sticker Foundry project.'
-    )
+    throw new ProjectError('corrupt', t('error.projectDamaged'))
   }
   const json = files[PROJECT_JSON]
   if (!json) throw new ProjectError('corrupt', 'The project file has no project.json.')
@@ -38,7 +36,7 @@ export function loadProject(zip: Uint8Array): {
     if (!bytes)
       throw new ProjectError(
         'missing-image',
-        `The project file is missing the image ${s.image} for "${s.name}".`
+        t('error.projectImage', { image: s.image, name: s.name })
       )
     images.set(s.image, bytes)
   }

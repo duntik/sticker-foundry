@@ -488,3 +488,16 @@ test('Sticker sheets 2 across puts four stickers on a 4 in sheet, each filling i
   await expect(page.getByText(/9 per sheet, .* 1 sheet$/)).toBeVisible({ timeout: 20_000 })
   await app.close()
 })
+
+test('switching the language changes the window and the menu at once', async () => {
+  const { app, page } = await launch({}, 'de')
+  await expect(page.getByText('Freie Anordnung')).toBeVisible()
+  await page.locator('.language-picker select').selectOption('ru')
+  await expect(page.getByText('Свободно')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
+  await dropDisc(page)
+  await expect(page.getByText(/Этикеток: 1,/)).toBeVisible({ timeout: 20_000 })
+  await clickMenu(app, ['Вид', 'Язык (Language)', 'English'])
+  await expect(page.getByText(/Labels: 1,/)).toBeVisible()
+  await app.close()
+})

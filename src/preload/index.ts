@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC, type IcolorApi } from '../shared/api'
+import { IPC, type IcolorApi, type LanguageState } from '../shared/api'
 
 /** Calls `cb` with each message on `channel`; returns a function that stops listening. */
 function listen<T extends unknown[]>(channel: string, cb: (...args: T) => void): () => void {
@@ -28,6 +28,9 @@ const api: IcolorApi = {
   onOpenProject: (cb) => listen(IPC.openProjectFile, cb),
   onMenuCommand: (cb) => listen(IPC.menuCommand, cb),
   onUpdateReady: (cb) => listen(IPC.updateReady, cb),
+  language: () => ipcRenderer.sendSync(IPC.language) as LanguageState,
+  setLanguage: (choice) => ipcRenderer.invoke(IPC.setLanguage, choice),
+  onLanguage: (cb) => listen(IPC.languageChanged, cb),
   installUpdate: () => ipcRenderer.invoke(IPC.installUpdate)
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../../../core/i18n'
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 
@@ -10,22 +11,20 @@ export function UpdateBar(): React.JSX.Element | null {
   return (
     <div className="update-bar" role="status">
       <span className="update-text">
-        {blocked
-          ? 'Sending to the printer. Restart once it’s done.'
-          : `Sticker Foundry ${version} is ready. It installs when you restart or quit.`}
+        {blocked ? t('update.sending') : t('update.ready', { version })}
       </span>
       <button
         type="button"
         className="button small"
         onClick={() => void window.icolor.installUpdate().then((ok) => setBlocked(!ok))}
       >
-        Restart to update
+        {t('update.restart')}
       </button>
       <button
         type="button"
         className="icon-button"
-        aria-label="Later"
-        title="Later"
+        aria-label={t('update.later')}
+        title={t('update.later')}
         onClick={() => setVersion(null)}
       >
         <Icon name="close" />

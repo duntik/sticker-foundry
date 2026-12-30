@@ -38,6 +38,7 @@ Prettier: no semicolons, single quotes, width 100, no trailing commas.
 
 - `src/core/` must not import `electron`, `fs`, `child_process` or `usb`. It runs in the renderer, a Web Worker, main and the CLIs.
 - A new IPC call touches four places: `src/shared/api.ts` (`IcolorApi`, `IPC`), `src/preload/index.ts`, `src/main/ipc.ts` and the handler.
+- Every text the user sees goes through `t()` from `src/core/i18n`, with its key in **all** the language files there (`docs/TRANSLATING.md`; a test checks). Call it while rendering or handling, never at module level, or it won't follow a language switch. CLI output, logs and internal checks stay English.
 - Project schema changes go through `migrate()` in `src/core/project/schema.ts`.
 - "Unsaved" is the reference comparison `project !== savedProject`; snapshots are immutable.
 - Running with no printer is a supported state. The e2e suite covers it with `launch({ CUPS_SERVER: '/nonexistent/cups.sock', ICOLOR_QUEUE: 'no such queue' })`.

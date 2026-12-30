@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { t } from '../core/i18n'
 import type { BuiltSticker } from '../core/sticker'
 import { IPC, type DroppedFile, type SendRequest } from '../shared/api'
 import { IMAGE_EXTENSIONS } from '../shared/images'
@@ -9,6 +10,7 @@ import { sendLabels } from './jobs'
 import { findQueues, queueState, submitPdf, submitRaw } from './printing'
 import { fetchImage } from './webImage'
 import type { Material } from '../core/materials'
+import type { LanguageSetting } from './language'
 import type { MaterialLibrary } from './materials'
 import type { RecentProjects } from './recent'
 import type { Updater } from './updater'
@@ -17,14 +19,21 @@ import type { Updater } from './updater'
 let sending = 0
 export const isPrinting = (): boolean => sending > 0
 
-const PROJECT_FILTER = [{ name: 'Sticker Foundry project', extensions: ['icstudio'] }]
+const projectFilter = (): Electron.FileFilter[] => [
+  { name: t('file.project'), extensions: ['icstudio'] }
+]
 
 /** Thin IPC wrappers over the print queue, job sending, dialogs, recent projects and updates. */
 export function registerIpc(
   recent: RecentProjects,
   materials: MaterialLibrary,
-  updater: Updater
+  updater: Updater,
+  languages: LanguageSetting
 ): void {
+  ipcMain.on(IPC.language, (e) => {
+    e.returnValue = { choice: languages.choice, language: languages.current }
+  })
+  ipcMain.handle(IPC.setLanguage, (_e, choice: unknown) => languages.choose(choice))
   ipcMain.handle(IPC.installUpdate, () => updater.install())
   ipcMain.handle(IPC.materials, () => materials.list())
   ipcMain.handle(IPC.saveMaterial, (_e, m: Material) => materials.save(m))
@@ -56,8 +65,8 @@ export function registerIpc(
   ipcMain.handle(IPC.openProject, async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     const r = await (win
-      ? dialog.showOpenDialog(win, { filters: PROJECT_FILTER, properties: ['openFile'] })
-      : dialog.showOpenDialog({ filters: PROJECT_FILTER, properties: ['openFile'] }))
+      ? dialog.showOpenDialog(win, { filters: projectFilter(), properties: ['openFile'] })
+      : dialog.showOpenDialog({ filters: projectFilter(), properties: ['openFile'] }))
     if (r.canceled || r.filePaths.length === 0) return null
     const path = r.filePaths[0]
     const bytes = new Uint8Array(await readFile(path))
@@ -68,7 +77,7 @@ export function registerIpc(
     let target = path
     if (!target) {
       const win = BrowserWindow.fromWebContents(e.sender)
-      const opts = { filters: PROJECT_FILTER, defaultPath: 'Stickers.icstudio' }
+      const opts = { filters: projectFilter(), defaultPath: `${t('file.defaultName')}.icstudio` }
       const r = await (win ? dialog.showSaveDialog(win, opts) : dialog.showSaveDialog(opts))
       if (r.canceled || !r.filePath) return null
       target = r.filePath
@@ -80,7 +89,7 @@ export function registerIpc(
   ipcMain.handle(IPC.pickImages, async (e): Promise<DroppedFile[]> => {
     const win = BrowserWindow.fromWebContents(e.sender)
     const opts = {
-      filters: [{ name: 'Images', extensions: IMAGE_EXTENSIONS }],
+      filters: [{ name: t('file.images'), extensions: IMAGE_EXTENSIONS }],
       properties: ['openFile' as const, 'multiSelections' as const]
     }
     const r = await (win ? dialog.showOpenDialog(win, opts) : dialog.showOpenDialog(opts))

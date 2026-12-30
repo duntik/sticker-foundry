@@ -1,3 +1,5 @@
+import { t } from '../../../core/i18n'
+import { ipcErrorText } from '../copy'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { IMAGE_ACCEPT, IMAGE_FILE } from '../../../shared/images'
@@ -39,8 +41,7 @@ export function DropZone(): React.JSX.Element {
     const take = async (files: DroppedFile[], urls: string[], quiet: boolean): Promise<void> => {
       if (files.length) return addFiles(files)
       if (urls.length === 0) {
-        if (!quiet)
-          setNotice('That doesn’t look like an image. Drop a PNG, JPEG, WebP, GIF, BMP or HEIC.')
+        if (!quiet) setNotice(t('error.notAnImageDrop'))
         return
       }
       let reason = ''
@@ -48,13 +49,10 @@ export function DropZone(): React.JSX.Element {
         try {
           return await addFiles([await window.icolor.fetchImage(url)])
         } catch (e) {
-          reason ||= (e instanceof Error ? e.message : String(e)).replace(
-            /^Error invoking remote method '[^']+': (Error: )?/,
-            ''
-          )
+          reason ||= ipcErrorText(e)
         }
       }
-      setNotice(`Could not add that image: ${reason}.`)
+      setNotice(t('error.addImage', { reason }))
     }
 
     // DataTransfer empties once the event handler returns, so read its text up front.
@@ -119,16 +117,16 @@ export function DropZone(): React.JSX.Element {
       <div className="add-buttons">
         <button type="button" className="button small" onClick={() => input.current?.click()}>
           <Icon name="plus" size={14} />
-          Add images…
+          {t('stickers.addImages')}
         </button>
         <button
           type="button"
           className="button small"
-          title="One image with many stickers on it, each added as its own sticker"
+          title={t('stickers.addContactSheetHint')}
           onClick={() => sheetInput.current?.click()}
         >
           <Icon name="plus" size={14} />
-          Add contact sheet…
+          {t('stickers.addContactSheet')}
         </button>
       </div>
       <input
@@ -157,7 +155,7 @@ export function DropZone(): React.JSX.Element {
       />
       {over && (
         <div className="drop-overlay">
-          <p className="drop-message">Drop images to make stickers</p>
+          <p className="drop-message">{t('stickers.drop')}</p>
         </div>
       )}
     </>

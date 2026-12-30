@@ -1,3 +1,4 @@
+import { t } from '../../../core/i18n'
 import { UNDO_KEYS } from '../copy'
 import { useStore } from '../store'
 import { Modal } from './Modal'
@@ -26,11 +27,10 @@ export function RemoveSticker(): React.JSX.Element | null {
   const copies = freeMode && sticker.qty > 1
   return (
     <Modal titleId="remove-title" onClose={close}>
-      <h2 id="remove-title">Remove “{sticker.name}”?</h2>
+      <h2 id="remove-title">{t('remove.title', { name: sticker.name })}</h2>
       <p>
-        {copies
-          ? `All ${sticker.qty} copies come off the layout. You can undo this with ${UNDO_KEYS}.`
-          : `You can undo this with ${UNDO_KEYS}.`}
+        {copies && `${t('remove.copies', { count: sticker.qty })} `}
+        {t('remove.undo', { keys: UNDO_KEYS })}
       </p>
       <div className="modal-actions">
         {copies && (
@@ -42,15 +42,15 @@ export function RemoveSticker(): React.JSX.Element | null {
               close()
             }}
           >
-            Remove one copy
+            {t('remove.oneCopy')}
           </button>
         )}
         <span className="modal-actions-gap" />
         <button type="button" className="button" onClick={close}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="button" className="button primary" onClick={removeAll}>
-          Remove
+          {t('common.remove')}
         </button>
       </div>
     </Modal>

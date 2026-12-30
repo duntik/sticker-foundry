@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { History } from '../../core/history'
+import { t } from '../../core/i18n'
 import {
   expandQuantities,
   itemArea,
@@ -164,7 +165,7 @@ async function decodableFiles(
 }
 
 const unreadableText = (names: string[]): string =>
-  `Could not read ${names.join(', ')}. Try exporting it as PNG or JPEG.`
+  t('error.unreadable', { names: names.join(', ') })
 
 const newId = (): string => Math.random().toString(36).slice(2, 10)
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e))
@@ -487,7 +488,7 @@ export const useStore = create<StoreState>((set, get) => {
         set({
           built: new Map(get().built).set(s.id, {
             status: 'error',
-            error: `The image for "${s.name}" is missing.`
+            error: t('error.imageMissing', { name: s.name })
           })
         })
         continue
@@ -546,7 +547,7 @@ export const useStore = create<StoreState>((set, get) => {
       try {
         set({ library: await window.icolor.materials() })
       } catch (e) {
-        set({ notice: `Could not read your saved materials: ${errorText(e)}` })
+        set({ notice: t('error.materials', { reason: errorText(e) }) })
       }
     },
 
@@ -595,7 +596,7 @@ export const useStore = create<StoreState>((set, get) => {
         const { project, images } = unzipProject(bytes)
         get().loadProject(project, images, path)
       } catch (e) {
-        set({ notice: `Could not open ${fileName(path)}: ${errorText(e)}` })
+        set({ notice: t('error.open', { name: fileName(path), reason: errorText(e) }) })
       }
     },
 
@@ -605,7 +606,9 @@ export const useStore = create<StoreState>((set, get) => {
           void window.icolor
             .openProject()
             .then((r) => r && get().openBytes(r.bytes, r.path))
-            .catch((e: unknown) => set({ notice: `Could not open the project: ${errorText(e)}` }))
+            .catch((e: unknown) =>
+              set({ notice: t('error.openProject', { reason: errorText(e) }) })
+            )
       )
     },
 
@@ -616,7 +619,7 @@ export const useStore = create<StoreState>((set, get) => {
             .openRecent(path)
             .then((bytes) => get().openBytes(bytes, path))
             .catch((e: unknown) =>
-              set({ notice: `Could not open ${fileName(path)}: ${errorText(e)}` })
+              set({ notice: t('error.open', { name: fileName(path), reason: errorText(e) }) })
             )
       )
     },
@@ -639,7 +642,7 @@ export const useStore = create<StoreState>((set, get) => {
         set({ path: saved, savedProject: project, notice: null })
         return true
       } catch (e) {
-        set({ notice: `Could not save: ${errorText(e)}` })
+        set({ notice: t('error.save', { reason: errorText(e) }) })
         return false
       }
     },
@@ -681,13 +684,10 @@ export const useStore = create<StoreState>((set, get) => {
           const base = sheet.name.replace(/\.[^.]+$/, '')
           pngs.forEach((bytes, k) => pieces.push({ name: `${base} ${k + 1}.png`, bytes }))
         } catch (e) {
-          problems.push(`Could not split ${sheet.name}: ${errorText(e)}`)
+          problems.push(t('error.split', { name: sheet.name, reason: errorText(e) }))
         }
       }
-      if (empty.length)
-        problems.push(
-          `Found no stickers in ${empty.join(', ')}. Try Add images to use it as one sticker.`
-        )
+      if (empty.length) problems.push(t('error.noStickers', { names: empty.join(', ') }))
       if (problems.length) set({ notice: problems.join(' ') })
       await get().addFiles(pieces)
     },
@@ -701,7 +701,7 @@ export const useStore = create<StoreState>((set, get) => {
       if (HEIC_FILE.test(file.name)) {
         const r = await window.icolor.readableImages([file])
         if (r.failed.length || !r.files[0]) {
-          set({ notice: `Could not read ${file.name}. Try exporting it as PNG or JPEG.` })
+          set({ notice: unreadableText([file.name]) })
           return
         }
         picked = r.files[0]
@@ -712,7 +712,7 @@ export const useStore = create<StoreState>((set, get) => {
         set({ images: new Map(get().images).set(image, bytes) })
         get().setProject({ ...get().project, background: { image, name: file.name } })
       } catch (e) {
-        set({ notice: `Could not use ${file.name} as the background: ${errorText(e)}` })
+        set({ notice: t('error.background', { name: file.name, reason: errorText(e) }) })
       }
     },
 
@@ -803,7 +803,7 @@ export const useStore = create<StoreState>((set, get) => {
       try {
         await window.icolor.saveMaterial(m)
       } catch (e) {
-        set({ notice: `Could not save the material "${m.name}": ${errorText(e)}` })
+        set({ notice: t('error.saveMaterial', { name: m.name, reason: errorText(e) }) })
       }
     },
 
