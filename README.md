@@ -53,6 +53,9 @@ Sticker Foundry generates its own cut jobs and sends them through the Mac's prin
 **Languages**
 - English, German and Russian. The app follows the computer's language; change it on the start screen or under View → Language. [Adding a language](docs/TRANSLATING.md) takes one file.
 
+**AI agents**
+- Claude, Cursor and other AI agents can make stickers in the open window over MCP, once you allow it under Help → AI Agents. They can't print without your OK. [How to connect one](docs/AI_AGENTS.md).
+
 ## Requirements
 
 - An **Apple silicon Mac** (M1 or newer) running macOS 13 or later, or a **Windows 10 or 11** PC (see [Windows](#windows)).

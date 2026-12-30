@@ -50,6 +50,7 @@
     "@electron-toolkit/eslint-config-prettier": "^3.0.1",
     "@electron-toolkit/eslint-config-ts": "^4.0.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@playwright/test": "^1.65.1",
     "@types/d3-contour": "^3.0.6",
     "@types/node": "^24.19.2",

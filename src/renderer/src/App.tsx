@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import '@fontsource-variable/geist'
 import './app.css'
+import { AgentPrintRequest } from './components/AgentPrintRequest'
+import { AgentSettings } from './components/AgentSettings'
 import { DropZone } from './components/DropZone'
 import { LayoutPanel } from './components/LayoutPanel'
 import { MaterialPanel } from './components/MaterialPanel'
@@ -16,6 +18,7 @@ import { Icon } from './components/Icon'
 import { UnsavedChanges } from './components/UnsavedChanges'
 import { UpdateBar } from './components/UpdateBar'
 import { t } from '../../core/i18n'
+import { serveAgents } from './agent'
 import { useLanguage } from './language'
 import { useShortcuts } from './shortcuts'
 import { isUnsaved, useStore } from './store'
@@ -28,6 +31,7 @@ function App(): React.JSX.Element {
     void loadLibrary()
     // React's StrictMode runs this twice in development; unsubscribing keeps one listener each.
     const stops = [
+      serveAgents(),
       window.icolor.onOpenFiles((files) => void addFiles(files)),
       window.icolor.onOpenProject(({ bytes, path }) => unlessUnsaved(() => openBytes(bytes, path))),
       window.icolor.onCloseRequest(() =>
@@ -92,6 +96,8 @@ function App(): React.JSX.Element {
       </main>
       <UnsavedChanges />
       <RemoveSticker />
+      <AgentSettings />
+      <AgentPrintRequest />
     </div>
   )
 }

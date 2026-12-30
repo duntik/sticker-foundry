@@ -17,14 +17,15 @@ export function discPng(): Buffer {
 
 /**
  * Launches the built app with a fresh user-data folder, in English unless told otherwise; `env` is
- * added to this process's environment.
+ * added to this process's environment, `settings` to the app's settings.json.
  */
 export async function launch(
   env: Record<string, string> = {},
-  language = 'en'
-): Promise<{ app: ElectronApplication; page: Page }> {
+  language = 'en',
+  settings: Record<string, unknown> = {}
+): Promise<{ app: ElectronApplication; page: Page; userData: string }> {
   const userData = mkdtempSync(join(tmpdir(), 'icolor-userdata-'))
-  writeFileSync(join(userData, 'settings.json'), JSON.stringify({ language }))
+  writeFileSync(join(userData, 'settings.json'), JSON.stringify({ language, ...settings }))
   const app = await electron.launch({
     args: ['out/main/index.js', `--user-data-dir=${userData}`],
     env: { ...(process.env as Record<string, string>), ...env }
@@ -39,7 +40,7 @@ export async function launch(
       .catch(() => {})
     await close()
   }
-  return { app, page }
+  return { app, page, userData }
 }
 
 export async function dropDisc(page: Page): Promise<void> {

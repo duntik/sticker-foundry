@@ -1,5 +1,6 @@
 import { t } from '../../../core/i18n'
 import { useEffect, useState } from 'react'
+import { useAgentUi } from '../agentUi'
 import { fileName } from '../copy'
 import { useStore } from '../store'
 import { Icon } from './Icon'
@@ -52,7 +53,17 @@ export function StartScreen(): React.JSX.Element {
           </ul>
         </section>
       )}
-      <LanguagePicker />
+      <div className="start-foot">
+        <LanguagePicker />
+        <button
+          type="button"
+          className="start-link"
+          onClick={() => useAgentUi.setState({ settings: true })}
+        >
+          <Icon name="agent" />
+          {t('agents.title')}
+        </button>
+      </div>
     </div>
   )
 }

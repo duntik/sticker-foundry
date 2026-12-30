@@ -4,6 +4,7 @@ import type { Material } from '../core/materials'
 import type { Project } from '../core/project/schema'
 import type { Background } from '../core/render/labelPdf'
 import type { BuiltSticker } from '../core/sticker'
+import type { AgentAccess, AgentCall, AgentReply } from './agentProtocol'
 
 /** A print queue for an iColor 250 / LX610. */
 export interface QueueInfo {
@@ -44,6 +45,7 @@ export type MenuCommand =
         | 'remove'
         | 'layoutFree'
         | 'layoutSheet'
+        | 'agents'
     }
   | { type: 'openRecent'; path: string }
 
@@ -97,6 +99,14 @@ export interface IcolorApi {
   onLanguage(cb: (state: LanguageState) => void): () => void
   /** Restarts into the downloaded update; false while labels are being sent to the printer. */
   installUpdate(): Promise<boolean>
+  /** Whether AI agents may use the app, and how to connect one. */
+  agentAccess(): Promise<AgentAccess>
+  setAgentAccess(on: boolean): Promise<AgentAccess>
+  /** An agent connected or disconnected. */
+  onAgentAccess(cb: (access: AgentAccess) => void): () => void
+  /** An agent used a tool; answer with agentReply. */
+  onAgentCall(cb: (call: AgentCall) => void): () => void
+  agentReply(callId: number, reply: AgentReply): void
 }
 
 export const IPC = {
@@ -122,5 +132,10 @@ export const IPC = {
   setLanguage: 'icolor:set-language',
   languageChanged: 'icolor:language-changed',
   updateReady: 'icolor:update-ready',
-  installUpdate: 'icolor:install-update'
+  installUpdate: 'icolor:install-update',
+  agentAccess: 'icolor:agent-access',
+  setAgentAccess: 'icolor:set-agent-access',
+  agentAccessChanged: 'icolor:agent-access-changed',
+  agentCall: 'icolor:agent-call',
+  agentReply: 'icolor:agent-reply'
 } as const

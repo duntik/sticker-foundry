@@ -1090,6 +1090,27 @@ input[type='range']:focus-visible::-webkit-slider-thumb {
   color: var(--ink);
 }
 
+.start-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+.start-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--mat-ink-soft);
+}
+.start-link:hover {
+  color: var(--mat-ink);
+}
+
 /* ---------- print dock ---------- */
 /* An island over the bottom of the mat: an outer bezel holding the controls, and the send button. */
 .print-bar {
@@ -1445,4 +1466,57 @@ p.note {
 /* pushes the safe choices right, away from Don't save (macOS sheet order) */
 .modal-actions-gap {
   flex: 1;
+}
+.agent-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+  font-weight: 600;
+}
+.agent-count {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.agent-connect {
+  margin-top: 16px;
+}
+.agent-connect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.agent-connect p {
+  margin: 2px 0 8px;
+  color: var(--ink-soft);
+}
+.agent-connect pre {
+  max-height: 170px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.agent-job {
+  margin: 14px 0;
+}
+.agent-job div {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.agent-job dt {
+  flex: 0 0 110px;
+  color: var(--ink-soft);
+}
+.agent-job dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }

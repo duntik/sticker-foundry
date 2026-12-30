@@ -82,7 +82,7 @@ function languageItems(actions: MenuActions): MenuItemConstructorOptions[] {
   ]
 }
 
-/** The application menu: File, Edit, Stickers, View and Window (and the app menu on a Mac). */
+/** The application menu: File, Edit, Stickers, View, Window and Help (and the app menu on a Mac). */
 export function menuTemplate(
   recent: string[],
   actions: MenuActions,
@@ -169,6 +169,11 @@ export function menuTemplate(
           ? [{ type: 'separator' as const }, { role: 'front' as const, label: t('menu.front') }]
           : [{ role: 'close' as const, label: t('menu.close') }])
       ]
+    },
+    {
+      role: 'help',
+      label: t('menu.help'),
+      submenu: [{ label: t('menu.agents'), click: send('agents') }]
     }
   ]
 }

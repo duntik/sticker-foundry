@@ -31,7 +31,12 @@ const api: IcolorApi = {
   language: () => ipcRenderer.sendSync(IPC.language) as LanguageState,
   setLanguage: (choice) => ipcRenderer.invoke(IPC.setLanguage, choice),
   onLanguage: (cb) => listen(IPC.languageChanged, cb),
-  installUpdate: () => ipcRenderer.invoke(IPC.installUpdate)
+  installUpdate: () => ipcRenderer.invoke(IPC.installUpdate),
+  agentAccess: () => ipcRenderer.invoke(IPC.agentAccess),
+  setAgentAccess: (on) => ipcRenderer.invoke(IPC.setAgentAccess, on),
+  onAgentAccess: (cb) => listen(IPC.agentAccessChanged, cb),
+  onAgentCall: (cb) => listen(IPC.agentCall, cb),
+  agentReply: (callId, reply) => ipcRenderer.send(IPC.agentReply, callId, reply)
 }
 
 contextBridge.exposeInMainWorld('icolor', api)

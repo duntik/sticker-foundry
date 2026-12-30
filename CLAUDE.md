@@ -10,6 +10,7 @@ Read these before non-trivial work:
 
 - `docs/ARCHITECTURE.md`: how the pieces fit together (core boundary, IPC, sticker pipeline, layout, projects, job sending).
 - `docs/PROTOCOL.md`: the printer job format, page limits and the calibration model.
+- `docs/AI_AGENTS.md`: the MCP server and its tools.
 - `docs/BUILDING.md`: packaging, the ad-hoc dmg and notarization.
 - `CONTRIBUTING.md`: PR expectations and the printer-safety rules.
 
@@ -39,6 +40,8 @@ Prettier: no semicolons, single quotes, width 100, no trailing commas.
 - `src/core/` must not import `electron`, `fs`, `child_process` or `usb`. It runs in the renderer, a Web Worker, main and the CLIs.
 - A new IPC call touches four places: `src/shared/api.ts` (`IcolorApi`, `IPC`), `src/preload/index.ts`, `src/main/ipc.ts` and the handler.
 - Every text the user sees goes through `t()` from `src/core/i18n`, with its key in **all** the language files there (`docs/TRANSLATING.md`; a test checks). Call it while rendering or handling, never at module level, or it won't follow a language switch. CLI output, logs and internal checks stay English.
+- `src/main/mcp.ts` runs under plain Node: nothing it imports may import `electron`, and nothing may write to stdout but the MCP transport.
+- AI agent tools (`src/shared/agentTools.ts`) never set knife or calibration values and never send a job; `request_print` waits for the user's click.
 - Project schema changes go through `migrate()` in `src/core/project/schema.ts`.
 - "Unsaved" is the reference comparison `project !== savedProject`; snapshots are immutable.
 - Running with no printer is a supported state. The e2e suite covers it with `launch({ CUPS_SERVER: '/nonexistent/cups.sock', ICOLOR_QUEUE: 'no such queue' })`.

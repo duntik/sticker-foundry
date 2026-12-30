@@ -1,19 +1,14 @@
+import { useEffect, useRef } from 'react'
 import { t, type MessageKey } from '../../../core/i18n'
-import { useEffect, useRef, useState } from 'react'
-import type { QueueInfo, QueueStatus } from '../../../shared/api'
+import type { QueueStatus } from '../../../shared/api'
 import type { Project } from '../../../core/project/schema'
-import { backgroundOf, currentMaterial, useStore } from '../store'
-import { IS_WINDOWS, ipcErrorText } from '../copy'
-import { usePieces } from '../pieces'
+import { IS_WINDOWS } from '../copy'
+import { printBlocker, printJob, usePrinting } from '../printing'
+import { useStore } from '../store'
 import { Select } from './fields'
 import { Icon } from './Icon'
+import { MODES } from './printModes'
 
-/** Each job mode: its name in the Job menu, and the send button's label. */
-const MODES = {
-  'print+cut': { option: 'print.printCut', action: 'print.doPrintCut' },
-  print: { option: 'print.printOnly', action: 'print.doPrint' },
-  cut: { option: 'print.cutOnly', action: 'print.doCut' }
-} as const satisfies Record<Project['mode'], { option: MessageKey; action: MessageKey }>
 const modeOptions = (): [Project['mode'], string][] =>
   (Object.keys(MODES) as Project['mode'][]).map((k) => [k, t(MODES[k].option)])
 
@@ -41,24 +36,11 @@ function useDockHeight(): React.RefObject<HTMLElement | null> {
 
 /** Mode, copies, printer queue, the send button, and the queue's status. */
 export function PrintBar(): React.JSX.Element {
-  const { project, layout, update, built, queue, setQueue, library, images } = useStore()
-  const pieces = usePieces()
-  const [queues, setQueues] = useState<QueueInfo[] | null>(null)
-  const [status, setStatus] = useState<QueueStatus | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const { project, layout, update, built, queue, setQueue } = useStore()
+  const { queues, status, busy, result, findQueues, send } = usePrinting()
   const dock = useDockHeight()
 
-  useEffect(() => {
-    window.icolor
-      .queues()
-      .then((q) => {
-        setQueues(q)
-        const enabled = q.filter((x) => x.enabled)
-        if (!useStore.getState().queue) setQueue(enabled[0]?.name ?? q[0]?.name ?? '')
-      })
-      .catch(() => setQueues([]))
-  }, [setQueue])
+  useEffect(() => void findQueues(), [findQueues])
 
   useEffect(() => {
     if (!queue) return
@@ -66,8 +48,8 @@ export function PrintBar(): React.JSX.Element {
     const poll = (): void =>
       void window.icolor
         .queueState(queue)
-        .then((s) => alive && setStatus(s))
-        .catch(() => alive && setStatus(null))
+        .catch(() => null)
+        .then((status) => alive && usePrinting.setState({ status }))
     poll()
     const t = setInterval(poll, 5000)
     return () => {
@@ -76,47 +58,7 @@ export function PrintBar(): React.JSX.Element {
     }
   }, [queue])
 
-  const building = [...built.values()].some((b) => b.status === 'building')
-  const failed = project.stickers.filter((s) => built.get(s.id)?.status === 'error').length
-  const blocked = !queue
-    ? t('print.choosePrinter')
-    : building
-      ? t('print.preparing')
-      : layout.labels.length === 0
-        ? t('print.noImages')
-        : layout.unplaceable.length > 0
-          ? t('print.dontFit')
-          : failed > 0
-            ? t('print.failed', { count: failed })
-            : null
-  const send = async (): Promise<void> => {
-    setBusy(true)
-    setResult(null)
-    try {
-      const used = new Set(layout.labels.flatMap((l) => l.placed.map((p) => p.stickerId)))
-      const stickers = [...used].map((id) => ({ id, built: pieces.get(id)! }))
-      const r = await window.icolor.send({
-        queue,
-        labels: layout.labels,
-        stickers,
-        material: currentMaterial(project, library),
-        project: { mode: project.mode, copies: project.copies, colorMode: project.colorMode },
-        background: backgroundOf(project, images)
-      })
-      const n = layout.labels.length * project.copies
-      setResult({
-        ok: true,
-        text: t('print.sent', { count: n, queue, jobs: r.jobs.length })
-      })
-    } catch (e) {
-      setResult({
-        ok: false,
-        text: `${ipcErrorText(e)}${status?.message ? ` ${t('print.printerSays', { message: status.message })}` : ''}`
-      })
-    } finally {
-      setBusy(false)
-    }
-  }
+  const blocked = printBlocker({ project, built, layout, queue })
 
   const printerText =
     status &&
@@ -176,7 +118,7 @@ export function PrintBar(): React.JSX.Element {
           data-send
           disabled={busy || blocked !== null}
           title={blocked ?? undefined}
-          onClick={() => void send()}
+          onClick={() => void send(printJob())}
         >
           <span>{busy ? t('print.sending') : t(MODES[project.mode].action)}</span>
           <span className="send-mark" aria-hidden="true">

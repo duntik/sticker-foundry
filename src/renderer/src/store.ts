@@ -107,8 +107,8 @@ export interface StoreState {
   openProject(): void
   /** Asks about unsaved changes, then opens a project from the recent list. */
   openRecent(path: string): void
-  /** True once the project is written to disk. */
-  save(saveAs?: boolean): Promise<boolean>
+  /** True once the project is written to disk: to `to`, else its own file, else one the user picks. */
+  save(saveAs?: boolean, to?: string): Promise<boolean>
   select(id: string | null): void
   selectInstance(id: string | null): void
   setNotice(msg: string | null): void
@@ -624,7 +624,7 @@ export const useStore = create<StoreState>((set, get) => {
       )
     },
 
-    async save(saveAs = false) {
+    async save(saveAs = false, to) {
       const { project, images, path } = get()
       const used = new Map(
         [...images].filter(
@@ -636,7 +636,7 @@ export const useStore = create<StoreState>((set, get) => {
       try {
         const saved = await window.icolor.saveProject(
           zipProject(snapshot, used),
-          saveAs ? undefined : (path ?? undefined)
+          to ?? (saveAs ? undefined : (path ?? undefined))
         )
         if (!saved) return false
         set({ path: saved, savedProject: project, notice: null })

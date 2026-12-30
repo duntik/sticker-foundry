@@ -1,5 +1,3 @@
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import {
   isLanguage,
   pickLanguage,
@@ -7,19 +5,21 @@ import {
   type Language,
   type LanguageChoice
 } from '../core/i18n'
+import { readSettings, writeSettings } from './settings'
 
-/** The user's language choice, stored as settings.json in `dir` (userData). */
+/** The user's language choice, kept in the settings in `dir` (userData). */
 export class LanguageSetting {
-  private readonly file: string
   private readonly listeners: (() => void)[] = []
   choice: LanguageChoice
   /** What "System language" stands for on this computer. */
   readonly system: Language
 
-  constructor(dir: string, preferred: readonly string[]) {
-    this.file = join(dir, 'settings.json')
+  constructor(
+    private readonly dir: string,
+    preferred: readonly string[]
+  ) {
     this.system = pickLanguage(preferred)
-    const saved = this.read().language
+    const saved = readSettings(dir).language
     this.choice = isLanguage(saved) ? saved : 'system'
     setLanguage(this.current)
   }
@@ -33,20 +33,11 @@ export class LanguageSetting {
     this.choice = isLanguage(choice) ? choice : 'system'
     setLanguage(this.current)
     for (const cb of this.listeners) cb()
-    writeFileSync(this.file, JSON.stringify({ ...this.read(), language: this.choice }, null, 2))
+    writeSettings(this.dir, { language: this.choice })
   }
 
   /** Calls `cb` after every change. */
   onChange(cb: () => void): void {
     this.listeners.push(cb)
-  }
-
-  private read(): Record<string, unknown> {
-    try {
-      const raw: unknown = JSON.parse(readFileSync(this.file, 'utf8'))
-      return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
-    } catch {
-      return {}
-    }
   }
 }

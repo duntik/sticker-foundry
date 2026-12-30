@@ -1,11 +1,10 @@
 import { t } from '../../../core/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { fitScale, insideUsable, type Placed } from '../../../core/layout/pack'
-import { coverRect, labelCutPaths } from '../../../core/render/labelPdf'
 import type { BuiltSticker } from '../../../core/sticker'
-import type { Rgba } from '../../../core/types'
 import { inches, mm, unplaceableText } from '../copy'
 import { fitPage, sheetPicksSize, stickerOfPiece, useStore } from '../store'
+import { backgroundBitmaps, drawLabel, stickerBitmaps } from '../labelCanvas'
 import { CANVAS } from '../theme'
 import { MM_PER_IN } from '../../../core/units'
 import { Icon } from './Icon'
@@ -16,19 +15,6 @@ const MIN_PX_PER_MM = 3
 const MAX_PX_PER_MM = 6
 /** Room the fit leaves beside the label: the inch rule on the left plus the mat's side margins. */
 const MAT_GUTTER_PX = 160
-
-const bitmaps = new WeakMap<Rgba, ImageBitmap>()
-function bitmapFor(r: Rgba, onReady: () => void): ImageBitmap | null {
-  const b = bitmaps.get(r)
-  if (b) return b
-  void createImageBitmap(new ImageData(new Uint8ClampedArray(r.data), r.width, r.height)).then(
-    (bmp) => {
-      bitmaps.set(r, bmp)
-      onReady()
-    }
-  )
-  return null
-}
 
 /** True when the sticker placed at `p` prints ink at point `m` (mm on the label). */
 function printedAt(p: Placed, st: BuiltSticker | undefined, m: { x: number; y: number }): boolean {
@@ -42,18 +28,6 @@ function printedAt(p: Placed, st: BuiltSticker | undefined, m: { x: number; y: n
   const px = Math.floor((x / st.widthMm) * r.width),
     py = Math.floor((y / st.heightMm) * r.height)
   return r.data[(py * r.width + px) * 4 + 3] > 0
-}
-
-const backgrounds = new WeakMap<Uint8Array, ImageBitmap>()
-/** The sheet background as a bitmap, decoded once per image; null until it is ready. */
-function backgroundBitmap(bytes: Uint8Array, onReady: () => void): ImageBitmap | null {
-  const b = backgrounds.get(bytes)
-  if (b) return b
-  void createImageBitmap(new Blob([bytes as BlobPart])).then((bmp) => {
-    backgrounds.set(bytes, bmp)
-    onReady()
-  })
-  return null
 }
 
 type Drag = { instanceId: string; label: number; offX: number; offY: number; x: number; y: number }
@@ -96,48 +70,16 @@ function LabelCanvas({
     c.height = Math.round(lengthMm * s)
     const g = c.getContext('2d')!
     g.setTransform(s, 0, 0, s, 0, 0)
-    g.fillStyle = CANVAS.stock
-    g.fillRect(0, 0, widthMm, lengthMm)
-    const bg = bgBytes && backgroundBitmap(bgBytes, () => redraw((n) => n + 1))
-    if (bg) {
-      const r = coverRect(bg.width, bg.height, widthMm, lengthMm)
-      g.drawImage(bg, r.x, r.y, r.width, r.height)
-    }
-    // the band the knife must stay out of
-    g.fillStyle = CANVAS.edgeBand
-    const e = page.edgeMm
-    g.fillRect(0, 0, widthMm, e)
-    g.fillRect(0, lengthMm - e, widthMm, e)
-    g.fillRect(0, e, e, lengthMm - 2 * e)
-    g.fillRect(widthMm - e, e, e, lengthMm - 2 * e)
-    for (const p of shown) {
-      const st = pieces.get(p.stickerId)
-      if (!st) continue
-      const bmp = bitmapFor(st.raster, () => redraw((n) => n + 1))
-      if (bmp) {
-        g.save()
-        g.translate(p.xMm, p.yMm)
-        if (p.rotation === 90) {
-          g.translate(st.heightMm, 0)
-          g.rotate(Math.PI / 2)
-        }
-        g.drawImage(bmp, 0, 0, st.widthMm, st.heightMm)
-        g.restore()
-      }
-    }
-    g.strokeStyle = CANVAS.cut
-    g.lineWidth = 1.2 / pxPerMm
-    g.setLineDash([3 / pxPerMm, 2 / pxPerMm])
-    for (const path of labelCutPaths(
-      { lengthMm, placed: shown.filter((p) => pieces.has(p.stickerId)) },
-      pieces
-    )) {
-      g.beginPath()
-      path.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)))
-      g.closePath()
-      g.stroke()
-    }
-    g.setLineDash([])
+    const redrawn = (): void => redraw((n) => n + 1)
+    drawLabel(g, pxPerMm, {
+      widthMm,
+      lengthMm,
+      edgeMm: page.edgeMm,
+      placed: shown,
+      pieces,
+      bitmap: (st) => stickerBitmaps.get(st.raster, redrawn),
+      background: bgBytes && backgroundBitmaps.get(bgBytes, redrawn)
+    })
     const sel = shown.find((p) => p.instanceId === selectedInstance)
     if (sel) {
       // corner brackets, so the frame never hides the cut line it surrounds

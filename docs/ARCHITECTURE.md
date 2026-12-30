@@ -28,6 +28,10 @@ src/
 
 `core/i18n/` holds one JSON file per language and `t(key, values)`, which every user-facing text goes through. The current language is a module variable, so each process has its own: `main/language.ts` reads the choice from `settings.json` (or takes the system's language) and tells the window, which passes it to the sticker workers with each request. The window asks for it synchronously before its first render. `App` subscribes to the language, so a switch renders everything again without losing any state.
 
+## AI agents
+
+`main/mcp.ts` is a second entry point: the MCP server an agent starts, which passes tool calls over a local pipe to `main/agentServer.ts` in the running app. `renderer/src/agent.ts` carries them out through the store. See [AI_AGENTS.md](AI_AGENTS.md).
+
 ## From an image to stickers
 
 `core/sticker.ts` `buildStickers(rgba, settings)` turns one decoded image into one or more `BuiltSticker` pieces:

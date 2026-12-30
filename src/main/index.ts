@@ -4,6 +4,7 @@ import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { IPC, type DroppedFile, type MenuCommand } from '../shared/api'
+import { Agents } from './agents'
 import { LanguageSetting } from './language'
 import { MaterialLibrary } from './materials'
 import { fileMenuItems, menuTemplate, type MenuActions } from './menu'
@@ -19,6 +20,7 @@ const pendingFiles: string[] = []
 
 let recent: RecentProjects | null = null
 let languages: LanguageSetting | null = null
+let agents: Agents | null = null
 
 const updater = new Updater({
   window: () => mainWindow,
@@ -123,10 +125,15 @@ function createWindow(): void {
     e.preventDefault()
     mainWindow?.webContents.send(IPC.closeRequest)
   })
-  mainWindow.on('closed', () => (mainWindow = null))
+  mainWindow.on('closed', () => {
+    mainWindow = null
+    agents?.windowGone()
+  })
+  mainWindow.webContents.on('render-process-gone', () => agents?.windowGone())
   mainWindow.webContents.on('did-finish-load', () => {
     rendererReady = true
     if (pendingFiles.length) void deliverFiles(pendingFiles.splice(0))
+    agents?.start().catch((e: unknown) => console.error('AI agents could not be turned on:', e))
   })
   mainWindow.webContents.setWindowOpenHandler((details) => {
     void shell.openExternal(details.url)
@@ -173,6 +180,7 @@ app.whenReady().then(() => {
   })
   refreshMenu()
   registerIpc(recent, new MaterialLibrary(app.getPath('userData')), updater, setting)
+  agents = new Agents(() => (rendererReady ? mainWindow : null))
   createWindow()
   updater.start()
   app.on('activate', () => {

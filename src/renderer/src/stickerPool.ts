@@ -15,6 +15,17 @@ class StickerWorkers {
   private workers: { w: Worker; busy: number }[] = []
   private pending = new Map<number, Pending>()
   private next = 1
+  private whenIdle: (() => void)[] = []
+
+  /** True while any request is unanswered. */
+  get busy(): boolean {
+    return this.pending.size > 0
+  }
+
+  /** Resolves once every request has been answered. */
+  idle(): Promise<void> {
+    return this.busy ? new Promise((r) => this.whenIdle.push(r)) : Promise.resolve()
+  }
 
   private pick(): { w: Worker; busy: number } {
     if (this.workers.length === 0) {
@@ -27,6 +38,7 @@ class StickerWorkers {
           const p = this.pending.get(e.data.reqId)
           this.pending.delete(e.data.reqId)
           p?.resolve(e.data)
+          if (!this.busy) this.whenIdle.splice(0).forEach((r) => r())
         }
         this.workers.push(slot)
       }

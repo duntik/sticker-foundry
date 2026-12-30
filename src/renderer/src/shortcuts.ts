@@ -2,9 +2,10 @@ import { useEffect } from 'react'
 import { t } from '../../core/i18n'
 import type { MenuCommand } from '../../shared/api'
 import { ipcErrorText } from './copy'
+import { useAgentUi } from './agentUi'
 import { useStore } from './store'
 
-const modalOpen = (): boolean => document.querySelector('.modal-backdrop') !== null
+export const modalOpen = (): boolean => document.querySelector('.modal-backdrop') !== null
 
 /** Inputs whose own ⌘Z undoes typing. Sliders and checkboxes aren't: ⌘Z there undoes the project. */
 const TYPING_INPUTS = ['text', 'number', 'search', 'email', 'url', 'password']
@@ -76,6 +77,8 @@ function runMenuCommand(command: MenuCommand): void {
       const id = targetStickerId()
       return id ? s.askRemove(id) : undefined
     }
+    case 'agents':
+      return useAgentUi.setState({ settings: true })
     case 'layoutFree':
       return s.update({ layoutMode: 'free' })
     case 'layoutSheet':
